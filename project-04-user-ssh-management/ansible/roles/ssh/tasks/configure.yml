@@ -1,0 +1,62 @@
+---
+# =============================================================================
+# Role: ssh - Configuration Tasks
+# =============================================================================
+# Konfiguracja SSH hardening
+# =============================================================================
+
+- name: Backup original sshd_config
+  ansible.builtin.copy:
+    src: /etc/ssh/sshd_config
+    dest: /etc/ssh/sshd_config.backup
+    remote_src: true
+    force: false
+    mode: '0600'
+
+- name: Configure SSH daemon (hardened)
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: '0600'
+    validate: '/usr/sbin/sshd -t -f %s'
+    backup: true
+  notify: Restart sshd
+
+- name: Ensure SSH host keys exist
+  ansible.builtin.command:
+    cmd: ssh-keygen -A
+    creates: /etc/ssh/ssh_host_ed25519_key
+
+- name: Set correct permissions on SSH host keys
+  ansible.builtin.file:
+    path: "{{ item }}"
+    owner: root
+    group: root
+    mode: '0600'
+  loop:
+    - /etc/ssh/ssh_host_rsa_key
+    - /etc/ssh/ssh_host_ecdsa_key
+    - /etc/ssh/ssh_host_ed25519_key
+  ignore_errors: true
+
+- name: Set correct permissions on SSH public keys
+  ansible.builtin.file:
+    path: "{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - /etc/ssh/ssh_host_rsa_key.pub
+    - /etc/ssh/ssh_host_ecdsa_key.pub
+    - /etc/ssh/ssh_host_ed25519_key.pub
+  ignore_errors: true
+
+- name: Open SSH port in firewall
+  ansible.posix.firewalld:
+    port: "{{ ssh.port | default(22) }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts['services']['firewalld.service']['state'] | default('') == 'running'

@@ -1,0 +1,52 @@
+# =============================================================================
+# Zmienne hardeningu dla Monitoring Server (node3)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Firewall Configuration
+# -----------------------------------------------------------------------------
+firewall_zone: public
+
+firewall_services:
+  - ssh
+
+firewall_ports:
+  - 9090/tcp   # Prometheus
+  - 3000/tcp   # Grafana
+  - 9093/tcp   # Alertmanager
+  - 9100/tcp   # node_exporter
+
+firewall_rich_rules:
+  # SSH rate limiting
+  - 'rule family="ipv4" service name="ssh" limit value="10/m" accept'
+  # Prometheus - tylko z sieci lab
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="9090" protocol="tcp" accept'
+  # Grafana - tylko z sieci lab
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="3000" protocol="tcp" accept'
+  # Alertmanager - tylko z sieci lab
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="9093" protocol="tcp" accept'
+
+# -----------------------------------------------------------------------------
+# SELinux Booleans dla Monitoring
+# -----------------------------------------------------------------------------
+selinux_booleans:
+  - name: httpd_can_network_connect
+    state: true
+    persistent: true
+
+# -----------------------------------------------------------------------------
+# Paths do backupu logów
+# -----------------------------------------------------------------------------
+log_paths:
+  - /var/log/secure
+  - /var/log/messages
+  - /var/log/audit/audit.log
+
+# -----------------------------------------------------------------------------
+# AIDE - dodatkowe ścieżki do monitorowania
+# -----------------------------------------------------------------------------
+aide_watch_paths:
+  - /opt/prometheus
+  - /etc/prometheus
+  - /var/lib/grafana
+  - /etc/grafana

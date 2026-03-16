@@ -1,0 +1,45 @@
+---
+# =============================================================================
+# FAZA 4: fail2ban Installation (production nodes)
+# =============================================================================
+# Instalacja i konfiguracja fail2ban (Intrusion Prevention)
+# Uruchomienie: ansible-playbook playbooks/42-fail2ban.yml
+# =============================================================================
+
+- name: fail2ban Installation
+  hosts: hardening_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display fail2ban installation info
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing fail2ban (Intrusion Prevention)
+          ============================================
+          Host: {{ inventory_hostname }}
+          Ban time: {{ fail2ban.bantime }}s
+          Max retry: {{ fail2ban.maxretry }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: fail2ban
+      tags:
+        - fail2ban
+
+  post_tasks:
+    - name: Check fail2ban SSH jail status
+      ansible.builtin.command:
+        cmd: fail2ban-client status sshd
+      register: fail2ban_ssh
+      changed_when: false
+      ignore_errors: true
+
+    - name: Display fail2ban status
+      ansible.builtin.debug:
+        msg: |
+          fail2ban installed on {{ inventory_hostname }}
+          SSH jail: {{ 'Active' if fail2ban_ssh.rc == 0 else 'Not active' }}

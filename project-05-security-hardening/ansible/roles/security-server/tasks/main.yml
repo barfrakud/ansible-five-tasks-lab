@@ -1,0 +1,28 @@
+---
+# =============================================================================
+# Security Server - Podstawowa konfiguracja node5
+# =============================================================================
+
+- name: Include package installation tasks
+  ansible.builtin.include_tasks: packages.yml
+  tags:
+    - packages
+    - security-server
+
+- name: Include directory setup tasks
+  ansible.builtin.include_tasks: directories.yml
+  tags:
+    - directories
+    - security-server
+
+- name: Include firewall configuration tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - firewall
+    - security-server
+
+- name: Include SELinux configuration tasks
+  ansible.builtin.include_tasks: selinux.yml
+  tags:
+    - selinux
+    - security-server

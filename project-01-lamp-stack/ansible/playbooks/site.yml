@@ -1,0 +1,125 @@
+# =============================================================================
+# LAMP Stack - Master Playbook
+# =============================================================================
+# This playbook deploys the complete LAMP stack:
+# - Common configuration on all servers
+# - Apache + PHP on web servers
+# - MariaDB on database servers
+# =============================================================================
+# Usage:
+#   ansible-playbook playbooks/site.yml
+#   ansible-playbook playbooks/site.yml --tags "common"
+#   ansible-playbook playbooks/site.yml --limit webservers
+# =============================================================================
+---
+- name: Deploy LAMP Stack - Common Configuration
+  hosts: lamp
+  become: true
+  gather_facts: true
+  serial: 1
+  vars_files:
+    - ../vault/secrets.yml
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          LAMP Stack Deployment
+          ============================================
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: common
+      tags:
+        - common
+
+- name: Deploy LAMP Stack - Web Servers
+  hosts: webservers
+  become: true
+  gather_facts: true
+  serial: 1
+  vars_files:
+    - ../vault/secrets.yml
+
+  roles:
+    - role: apache
+      tags:
+        - apache
+        - webserver
+    - role: php
+      tags:
+        - php
+        - webserver
+
+  post_tasks:
+    - name: Verify Apache is running
+      ansible.builtin.service_facts:
+      register: services_state
+      tags:
+        - verify
+
+    - name: Display Apache status
+      ansible.builtin.debug:
+        msg: "Apache (httpd) is {{ services_state.ansible_facts.services['httpd.service'].state }}"
+      when: "'httpd.service' in services_state.ansible_facts.services"
+      tags:
+        - verify
+
+- name: Deploy LAMP Stack - Database Servers
+  hosts: dbservers
+  become: true
+  gather_facts: true
+  serial: 1
+  vars_files:
+    - ../vault/secrets.yml
+
+  roles:
+    - role: mariadb
+      tags:
+        - mariadb
+        - database
+
+  post_tasks:
+    - name: Verify MariaDB is running
+      ansible.builtin.service_facts:
+      register: services_state
+      tags:
+        - verify
+
+    - name: Display MariaDB status
+      ansible.builtin.debug:
+        msg: "MariaDB is {{ services_state.ansible_facts.services['mariadb.service'].state }}"
+      when: "'mariadb.service' in services_state.ansible_facts.services"
+      tags:
+        - verify
+
+- name: LAMP Stack - Final Verification
+  hosts: localhost
+  gather_facts: false
+  
+  tasks:
+    - name: Display deployment summary
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          LAMP Stack Deployment Complete!
+          ============================================
+          
+          Web Server: http://10.28.0.201
+          - PHP Info: http://10.28.0.201/info.php
+          - DB Test: http://10.28.0.201/db-test.php
+          
+          Database Server: 10.28.0.202:3306
+          
+          VirtualHost: http://webapp.lab.local
+          (Add to hosts file: 10.28.0.201 webapp.lab.local)
+          
+          ============================================
+      tags:
+        - always

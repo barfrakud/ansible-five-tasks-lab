@@ -1,0 +1,43 @@
+# =============================================================================
+# Prometheus Systemd Service
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[Unit]
+Description=Prometheus Time Series Collection and Processing Server
+Documentation=https://prometheus.io/docs/introduction/overview/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ prometheus.user }}
+Group={{ prometheus.group }}
+
+ExecStart={{ prometheus.install_dir }}/prometheus \
+  --config.file={{ prometheus.config_dir }}/prometheus.yml \
+  --storage.tsdb.path={{ prometheus.data_dir }} \
+  --storage.tsdb.retention.time={{ prometheus.retention_time }} \
+  --storage.tsdb.retention.size={{ prometheus.retention_size }} \
+  --web.console.templates={{ prometheus.config_dir }}/consoles \
+  --web.console.libraries={{ prometheus.config_dir }}/console_libraries \
+  --web.listen-address={{ prometheus.web_listen_address }} \
+  --web.enable-lifecycle \
+  --web.enable-admin-api
+
+ExecReload=/bin/kill -HUP $MAINPID
+
+SyslogIdentifier=prometheus
+Restart=always
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ prometheus.data_dir }}
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

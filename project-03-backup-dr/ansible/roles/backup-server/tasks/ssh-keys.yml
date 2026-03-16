@@ -1,0 +1,39 @@
+---
+# =============================================================================
+# Generowanie i dystrybucja kluczy SSH
+# =============================================================================
+
+- name: Generate SSH key for backup user
+  community.crypto.openssh_keypair:
+    path: "{{ backup_ssh_key_path }}"
+    type: "{{ backup_ssh_key_type }}"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0600'
+    comment: "backup@{{ inventory_hostname }}"
+  register: backup_ssh_key
+
+- name: Read public key
+  ansible.builtin.slurp:
+    src: "{{ backup_ssh_key_path }}.pub"
+  register: backup_public_key
+
+- name: Display public key for manual distribution
+  ansible.builtin.debug:
+    msg: |
+      ========================================
+      Backup SSH Public Key
+      ========================================
+      Add this key to authorized_keys on backup clients:
+      
+      {{ backup_public_key.content | b64decode }}
+      ========================================
+  when: backup_ssh_key.changed
+
+- name: Create SSH config for backup user
+  ansible.builtin.template:
+    src: ssh_config.j2
+    dest: "/home/{{ backup_user }}/.ssh/config"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0600'

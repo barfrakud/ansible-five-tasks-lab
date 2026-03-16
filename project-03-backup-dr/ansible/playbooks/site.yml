@@ -1,0 +1,122 @@
+---
+# =============================================================================
+# Master Playbook - Backup & Disaster Recovery
+# =============================================================================
+# Wdraża kompletny system backupu zgodny z zasadą 3-2-1
+# =============================================================================
+
+- name: Deploy Backup Infrastructure - Common Setup
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Backup & DR Deployment
+          ========================================
+          Host: {{ inventory_hostname }}
+          IP: {{ ansible_host }}
+          Role: {{ backup_role | default('unknown') }}
+          OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          ========================================
+      tags:
+        - always
+
+  roles:
+    - role: common
+      tags:
+        - common
+        - always
+
+# -----------------------------------------------------------------------------
+# Konfiguracja Backup Server (MUSI być przed klientami!)
+# -----------------------------------------------------------------------------
+- name: Deploy Backup Server
+  hosts: backup_server
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+    
+  roles:
+    - role: backup-server
+      tags:
+        - backup-server
+        - server
+
+# -----------------------------------------------------------------------------
+# Konfiguracja Backup Clients (po backup serverze - potrzebuje klucza SSH)
+# -----------------------------------------------------------------------------
+- name: Deploy Backup Clients
+  hosts: backup_clients
+  become: true
+  gather_facts: true
+  serial: 1  # Wykonuj sekwencyjnie, nie równolegle
+  
+  roles:
+    - role: backup-client
+      tags:
+        - backup-client
+        - client
+
+# -----------------------------------------------------------------------------
+# Konfiguracja Database Backup
+# -----------------------------------------------------------------------------
+- name: Deploy Database Backup
+  hosts: db_servers
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+    
+  roles:
+    - role: database-backup
+      tags:
+        - database-backup
+        - database
+
+# -----------------------------------------------------------------------------
+# Weryfikacja wdrożenia
+# -----------------------------------------------------------------------------
+- name: Verify Backup Infrastructure
+  hosts: backup_server
+  become: true
+  gather_facts: false
+  
+  tasks:
+    - name: Verify backup directories exist
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - "{{ backup_root }}/daily"
+        - "{{ backup_root }}/weekly"
+        - "{{ backup_root }}/monthly"
+        - "{{ backup_root }}/databases"
+      register: backup_dirs
+      tags:
+        - verify
+        
+    - name: Display verification results
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Backup Infrastructure Deployed!
+          ========================================
+          Backup Server: {{ ansible_host }}
+          Backup Root: {{ backup_root }}
+          
+          Directories:
+          {% for dir in backup_dirs.results %}
+          - {{ dir.item }}: {{ 'OK' if dir.stat.exists else 'MISSING' }}
+          {% endfor %}
+          
+          Next Steps:
+          1. Test backup: ansible-playbook playbooks/run-backup.yml
+          2. Verify: ansible-playbook playbooks/verify-backup.yml
+          3. Test restore: ansible-playbook playbooks/restore.yml --check
+          ========================================
+      tags:
+        - verify

@@ -1,0 +1,278 @@
+# =============================================================================
+# User Definitions - Central User Database
+# =============================================================================
+# Ten plik definiuje wszystkich użytkowników zarządzanych przez Ansible
+# Użytkownicy są dopasowani do scenariusza:
+#   - 3 strony WWW (company, blog, shop) na node1
+#   - 2 bazy danych (blog_db, shop_db) na node2
+#   - Monitoring (Prometheus, Grafana) na node3
+#   - Backup server na node4
+# =============================================================================
+
+# =============================================================================
+# Grupy systemowe
+# =============================================================================
+system_groups:
+  - name: sysadmins
+    gid: 2000
+    description: "System administrators - full access"
+    
+  - name: webadmins
+    gid: 2001
+    description: "Web administrators - Apache, PHP, websites"
+    
+  - name: dbadmins
+    gid: 2002
+    description: "Database administrators - MariaDB"
+    
+  - name: monitoring
+    gid: 2003
+    description: "Monitoring team - Prometheus, Grafana"
+    
+  - name: backup_operators
+    gid: 2004
+    description: "Backup operators - rsync, restore"
+    
+  - name: content_editors
+    gid: 2005
+    description: "Content editors - website content only"
+
+# =============================================================================
+# Użytkownicy aktywni
+# =============================================================================
+users:
+  # ---------------------------------------------------------------------------
+  # SYSADMIN - Senior System Administrator (pełny dostęp)
+  # ---------------------------------------------------------------------------
+  - username: sysadmin
+    comment: "Jan Kowalski - Senior System Administrator"
+    uid: 3001
+    groups:
+      - sysadmins
+      - wheel
+    shell: /bin/bash
+    ssh_key_file: sysadmin.pub
+    sudo_commands: "ALL"
+    sudo_nopasswd: false
+    state: present
+    servers:
+      - all
+    description: |
+      Główny administrator systemu z pełnym dostępem do wszystkich serwerów.
+      Odpowiedzialny za infrastrukturę, bezpieczeństwo i disaster recovery.
+
+  # ---------------------------------------------------------------------------
+  # WEBMASTER - Web Administrator (node1 - 3 strony)
+  # ---------------------------------------------------------------------------
+  - username: webmaster
+    comment: "Anna Nowak - Web Administrator"
+    uid: 3002
+    groups:
+      - webadmins
+      - sysadmins
+    shell: /bin/bash
+    ssh_key_file: webmaster.pub
+    # Zarządzanie Apache, PHP-FPM, stronami WWW
+    sudo_commands: |
+      /usr/bin/systemctl restart httpd,
+      /usr/bin/systemctl reload httpd,
+      /usr/bin/systemctl status httpd,
+      /usr/bin/systemctl restart php-fpm,
+      /usr/bin/systemctl reload php-fpm,
+      /usr/bin/apachectl *,
+      /usr/bin/php *
+    sudo_nopasswd: false
+    state: present
+    servers:
+      - webservers
+    managed_sites:
+      - company.lab.local
+      - blog.lab.local
+      - shop.lab.local
+    description: |
+      Administrator stron WWW. Zarządza Apache, PHP i treścią 3 stron:
+      company.lab.local, blog.lab.local, shop.lab.local
+
+  # ---------------------------------------------------------------------------
+  # DBA - Database Administrator (node2 - blog_db, shop_db)
+  # ---------------------------------------------------------------------------
+  - username: dba
+    comment: "Piotr Wiśniewski - Database Administrator"
+    uid: 3003
+    groups:
+      - dbadmins
+      - sysadmins
+    shell: /bin/bash
+    ssh_key_file: dba.pub
+    # Zarządzanie MariaDB, backup baz danych
+    sudo_commands: |
+      /usr/bin/systemctl * mariadb,
+      /usr/bin/mysql *,
+      /usr/bin/mysqldump *,
+      /usr/bin/mysqlimport *,
+      /usr/bin/mariadb *,
+      /usr/bin/mariadb-dump *
+    sudo_nopasswd: false
+    state: present
+    servers:
+      - dbservers
+    managed_databases:
+      - blog_db
+      - shop_db
+    description: |
+      Administrator baz danych. Zarządza MariaDB i bazami:
+      blog_db (dla blog.lab.local), shop_db (dla shop.lab.local)
+
+  # ---------------------------------------------------------------------------
+  # MONITORING_ADMIN - Monitoring Administrator (node3)
+  # ---------------------------------------------------------------------------
+  - username: monitoring_admin
+    comment: "Maria Zielińska - Monitoring Administrator"
+    uid: 3004
+    groups:
+      - monitoring
+      - sysadmins
+    shell: /bin/bash
+    ssh_key_file: monitoring_admin.pub
+    # Zarządzanie Prometheus, Grafana, Alertmanager
+    sudo_commands: |
+      /usr/bin/systemctl * prometheus,
+      /usr/bin/systemctl * grafana-server,
+      /usr/bin/systemctl * alertmanager,
+      /usr/bin/promtool *,
+      /usr/bin/amtool *,
+      /opt/prometheus/promtool *
+    sudo_nopasswd: false
+    state: present
+    servers:
+      - monitoring
+    managed_services:
+      - prometheus
+      - grafana
+      - alertmanager
+    description: |
+      Administrator monitoringu. Zarządza Prometheus, Grafana i Alertmanager.
+      Konfiguruje alerty i dashboardy dla 3 stron WWW.
+
+  # ---------------------------------------------------------------------------
+  # BACKUP_OPERATOR - Backup Operator (node4)
+  # ---------------------------------------------------------------------------
+  - username: backup_operator
+    comment: "Tomasz Dąbrowski - Backup Operator"
+    uid: 3005
+    groups:
+      - backup_operators
+      - sysadmins
+    shell: /bin/bash
+    ssh_key_file: backup_operator.pub
+    # Zarządzanie backupami, rsync, restore
+    sudo_commands: |
+      /usr/bin/rsync *,
+      /opt/backup/scripts/*,
+      /usr/bin/systemctl * crond,
+      /usr/bin/tar *,
+      /usr/bin/gzip *,
+      /usr/bin/gunzip *
+    sudo_nopasswd: true
+    state: present
+    servers:
+      - backup
+    backup_responsibilities:
+      - "/var/www/company"
+      - "/var/www/blog"
+      - "/var/www/shop"
+      - "blog_db"
+      - "shop_db"
+    description: |
+      Operator backupów. Wykonuje i weryfikuje backupy 3 stron WWW
+      oraz baz danych blog_db i shop_db. Odpowiedzialny za restore.
+
+  # ---------------------------------------------------------------------------
+  # CONTENT_EDITOR - Content Editor (node1 - tylko edycja treści)
+  # ---------------------------------------------------------------------------
+  - username: content_editor
+    comment: "Katarzyna Lewandowska - Content Editor"
+    uid: 3006
+    groups:
+      - content_editors
+    shell: /bin/bash
+    ssh_key_file: content_editor.pub
+    # Brak sudo - tylko dostęp do katalogów WWW przez grupę
+    sudo_commands: ""
+    state: present
+    servers:
+      - webservers
+    # Dostęp tylko do edycji treści (nie konfiguracji)
+    allowed_paths:
+      - /var/www/company/content
+      - /var/www/blog/posts
+      - /var/www/shop/products
+    description: |
+      Edytor treści. Może edytować zawartość stron (artykuły, produkty)
+      ale nie ma dostępu do konfiguracji serwera ani sudo.
+
+  # ---------------------------------------------------------------------------
+  # JUNIOR_ADMIN - Junior Administrator (ograniczony dostęp)
+  # ---------------------------------------------------------------------------
+  - username: junior_admin
+    comment: "Michał Kamiński - Junior Administrator"
+    uid: 3007
+    groups:
+      - sysadmins
+    shell: /bin/bash
+    ssh_key_file: junior_admin.pub
+    # Ograniczone sudo - tylko przeglądanie logów i status usług
+    sudo_commands: |
+      /usr/bin/systemctl status *,
+      /usr/bin/journalctl *,
+      /usr/bin/tail /var/log/*,
+      /usr/bin/cat /var/log/*,
+      /usr/bin/less /var/log/*
+    sudo_nopasswd: false
+    state: present
+    servers:
+      - all
+    description: |
+      Junior administrator w trakcie szkolenia. Ma dostęp do wszystkich
+      serwerów ale tylko do przeglądania logów i statusu usług.
+
+# =============================================================================
+# Użytkownicy do usunięcia (offboarding)
+# =============================================================================
+removed_users:
+  - username: former_employee
+    state: absent
+    remove_home: true
+    backup_home: true
+    reason: "Zakończenie współpracy - 2024-01"
+
+  - username: temp_contractor
+    state: absent
+    remove_home: true
+    backup_home: false
+    reason: "Koniec kontraktu - 2024-02"
+
+# =============================================================================
+# Mapowanie użytkowników do projektów
+# =============================================================================
+# Ta sekcja dokumentuje powiązania użytkowników z projektami
+user_project_mapping:
+  project_01_lamp:
+    description: "LAMP Stack - 3 strony WWW"
+    users:
+      - sysadmin      # Pełny dostęp
+      - webmaster     # Zarządzanie Apache/PHP
+      - dba           # Zarządzanie bazami
+      - content_editor # Edycja treści
+      
+  project_03_monitoring:
+    description: "Monitoring Stack - Prometheus, Grafana"
+    users:
+      - sysadmin          # Pełny dostęp
+      - monitoring_admin  # Zarządzanie monitoringiem
+      
+  project_04_backup:
+    description: "Backup & DR"
+    users:
+      - sysadmin        # Pełny dostęp
+      - backup_operator # Operacje backup/restore

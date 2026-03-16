@@ -1,0 +1,17 @@
+---
+# =============================================================================
+# Lynis - Security Auditing
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - lynis
+    - install
+
+- name: Include audit tasks
+  ansible.builtin.include_tasks: audit.yml
+  tags:
+    - lynis
+    - audit
+  when: lynis_run_audit | default(false)

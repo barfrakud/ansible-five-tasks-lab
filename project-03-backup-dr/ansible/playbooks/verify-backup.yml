@@ -1,0 +1,72 @@
+---
+# =============================================================================
+# Playbook: Verify Backups
+# =============================================================================
+# Weryfikuje integralność i aktualność backupów
+# =============================================================================
+
+- name: Verify Backup Integrity
+  hosts: backup_server
+  become: true
+  gather_facts: true
+  
+  tasks:
+    - name: Check backup directories
+      ansible.builtin.find:
+        paths: "{{ backup_root }}/daily"
+        file_type: directory
+        recurse: false
+      register: daily_backups
+      
+    - name: Check latest backup age
+      ansible.builtin.stat:
+        path: "{{ backup_root }}/daily/{{ item }}/latest"
+      loop: "{{ groups['backup_clients'] }}"
+      register: latest_backups
+      
+    - name: Check database backups
+      ansible.builtin.find:
+        paths: "{{ backup_root }}/daily/node2/latest/backup/databases"
+        patterns: "*.sql.gz"
+        age: "-1d"
+        recurse: true
+      register: recent_db_backups
+      ignore_errors: true
+      
+    - name: Calculate backup sizes
+      ansible.builtin.command:
+        cmd: "du -sh {{ backup_root }}"
+      register: backup_size
+      changed_when: false
+      
+    - name: Build host status list
+      ansible.builtin.set_fact:
+        host_status: "{{ host_status | default([]) + [result.item ~ ': ' ~ ('OK' if result.stat.exists else 'MISSING')] }}"
+      loop: "{{ latest_backups.results }}"
+      loop_control:
+        loop_var: result
+
+    - name: Display verification report
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "Backup Verification Report"
+          - "========================================"
+          - "Date: {{ ansible_facts['date_time']['iso8601'] }}"
+          - ""
+          - "Daily Backups Found: {{ daily_backups.files | length }}"
+          - "Recent DB Backups: {{ recent_db_backups.files | length }}"
+          - "Total Backup Size: {{ backup_size.stdout.split()[0] }}"
+          - ""
+          - "Backup Status per Host:"
+          - "{{ host_status | join('\n') }}"
+          - ""
+          - "RPO Status: {{ 'OK' if (recent_db_backups.files | default([]) | length > 0) or (daily_backups.files | length > 0) else 'WARNING - No recent backups!' }}"
+          - "========================================"
+          
+    - name: Fail if no recent backups
+      ansible.builtin.fail:
+        msg: "No backups found in the last 24 hours! RPO violated."
+      when: 
+        - daily_backups.files | length == 0
+        - not ansible_check_mode

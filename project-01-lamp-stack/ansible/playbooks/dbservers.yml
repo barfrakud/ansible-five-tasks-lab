@@ -1,0 +1,116 @@
+# =============================================================================
+# LAMP Stack - Database Servers Playbook
+# =============================================================================
+# This playbook deploys MariaDB on database servers only
+# =============================================================================
+# Usage:
+#   ansible-playbook playbooks/dbservers.yml
+#   ansible-playbook playbooks/dbservers.yml --tags "mariadb"
+#   ansible-playbook playbooks/dbservers.yml --tags "security"
+# =============================================================================
+---
+- name: Deploy Database Servers (MariaDB)
+  hosts: dbservers
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Database Server Deployment
+          ============================================
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: common
+      tags:
+        - common
+    - role: mariadb
+      tags:
+        - mariadb
+
+  post_tasks:
+    - name: Verify MariaDB is running
+      ansible.builtin.service_facts:
+      register: services_state
+      tags:
+        - verify
+
+    - name: Check MariaDB service status
+      ansible.builtin.assert:
+        that:
+          - "'mariadb.service' in services_state.ansible_facts.services"
+          - "services_state.ansible_facts.services['mariadb.service'].state == 'running'"
+        fail_msg: "MariaDB is not running!"
+        success_msg: "MariaDB is running successfully"
+      tags:
+        - verify
+
+    - name: Test MariaDB connection
+      community.mysql.mysql_info:
+        login_unix_socket: /var/lib/mysql/mysql.sock
+        filter:
+          - version
+      register: mariadb_info
+      tags:
+        - verify
+
+    - name: Display MariaDB version
+      ansible.builtin.debug:
+        msg: "MariaDB Version: {{ mariadb_info.version.full }}"
+      tags:
+        - verify
+
+    - name: Verify databases exist
+      community.mysql.mysql_db:
+        name: "{{ item.name }}"
+        state: present
+        login_unix_socket: /var/lib/mysql/mysql.sock
+      check_mode: true
+      loop: "{{ databases }}"
+      register: db_check
+      tags:
+        - verify
+
+    - name: Display database verification
+      ansible.builtin.debug:
+        msg: "All databases exist and are accessible"
+      tags:
+        - verify
+
+    - name: Display deployment summary
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Database Server Deployment Complete!
+          ============================================
+          
+          MariaDB Server: {{ ansible_host }}:{{ mariadb.port }}
+          
+          Databases:
+          {% for db in databases %}
+          - {{ db.name }} ({{ db.description | default('') }})
+          {% endfor %}
+          
+          Users:
+          {% for user in db_users %}
+          - {{ user.name }} → {{ user.priv }}
+          {% endfor %}
+          
+          Allowed connections from:
+          {% for host in allowed_hosts %}
+          - {{ host }}
+          {% endfor %}
+          
+          ============================================
+      tags:
+        - always

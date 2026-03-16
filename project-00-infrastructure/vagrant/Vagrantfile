@@ -1,0 +1,287 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+# =============================================================================
+# Vagrantfile - Lab Environment for RHEL & Ansible Projects (optimized)
+# =============================================================================
+# Najważniejsze zmiany względem poprzedniej wersji:
+# - jawne porty SSH per maszyna (20200, 20201, ...)
+# - per-machine RAM / CPU jako domyślne zachowanie
+# - profile zasobów tylko gdy jawnie ustawisz VAGRANT_PROFILE
+# - współdzielony klucz SSH labu generowany na hoście i wstrzykiwany podczas provisioningu
+# - znaczniki czasu i czas trwania dla `vagrant up` każdej maszyny oraz akcji SSH
+# - opcjonalnie z góry wskazany interfejs bridge, bez pytania przy każdym `up`
+# =============================================================================
+
+require 'yaml'
+require 'fileutils'
+require 'base64'
+require 'openssl'
+
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
+
+def load_settings!
+  config_file = File.join(File.dirname(__FILE__), 'config.yaml')
+  unless File.exist?(config_file)
+    abort('ERROR: config.yaml not found!')
+  end
+
+  YAML.load_file(config_file)
+end
+
+def profile_settings_from(settings)
+  profile = ENV['VAGRANT_PROFILE']
+  return nil if profile.nil? || profile.strip.empty?
+
+  settings.fetch('profiles', {})[profile]
+end
+
+def ps_command(script)
+  prepared = <<~POWERSHELL
+    $ProgressPreference = 'SilentlyContinue'
+    #{script}
+  POWERSHELL
+  encoded = Base64.strict_encode64(prepared.encode('UTF-16LE'))
+  %(powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand #{encoded})
+end
+
+def timer_dir(settings)
+  settings.dig('settings', 'timing', 'state_dir') || '.vagrant/timers'
+end
+
+def host_key_dir(settings)
+  settings.dig('settings', 'ssh', 'host_key_dir') || '.vagrant/keys'
+end
+
+def host_private_key_path(settings)
+  File.expand_path(File.join(host_key_dir(settings), 'ansible_lab_rsa'), __dir__)
+end
+
+def host_public_key_path(settings)
+  "#{host_private_key_path(settings)}.pub"
+end
+
+def ssh_string(value)
+  [value.bytesize].pack('N') + value
+end
+
+def ssh_mpint(value)
+  hex = value.to_s(16)
+  hex = "0#{hex}" if hex.length.odd?
+  bytes = [hex].pack('H*')
+  bytes = "\x00#{bytes}" if !bytes.empty? && (bytes.getbyte(0) & 0x80) != 0
+  [bytes.bytesize].pack('N') + bytes
+end
+
+def openssh_rsa_public_key(key, comment)
+  blob = ssh_string('ssh-rsa') + ssh_mpint(key.e) + ssh_mpint(key.n)
+  "ssh-rsa #{Base64.strict_encode64(blob)} #{comment}\n"
+end
+
+def ensure_host_ansible_key!(settings)
+  key_dir = File.expand_path(host_key_dir(settings), __dir__)
+  private_key = host_private_key_path(settings)
+  public_key = host_public_key_path(settings)
+
+  return if File.exist?(private_key) && File.exist?(public_key)
+
+  FileUtils.mkdir_p(key_dir)
+
+  rsa_key = OpenSSL::PKey::RSA.new(3072)
+  File.write(private_key, rsa_key.to_pem)
+  File.write(public_key, openssh_rsa_public_key(rsa_key, 'ansible@lab-host'))
+end
+
+def ps_timer_start(settings, machine_name, phase)
+  dir = timer_dir(settings)
+  ps_command(<<~POWERSHELL)
+    \$dir = '#{dir}'
+    New-Item -ItemType Directory -Force -Path \$dir | Out-Null
+    \$ts = Get-Date
+    Set-Content -Path "\$dir/#{machine_name}.#{phase}.start" -Value \$ts.ToString('o')
+    Write-Output ('[{0}] #{machine_name}: #{phase} started' -f \$ts.ToString('yyyy-MM-dd HH:mm:ss'))
+  POWERSHELL
+end
+
+def ps_timer_finish(settings, machine_name, phase)
+  dir = timer_dir(settings)
+  ps_command(<<~POWERSHELL)
+    \$startFile = '#{dir}/#{machine_name}.#{phase}.start'
+    \$now = Get-Date
+    if (Test-Path \$startFile) {
+      \$start = [datetime](Get-Content -Path \$startFile | Select-Object -First 1)
+      \$elapsed = [math]::Round((New-TimeSpan -Start \$start -End \$now).TotalSeconds, 1)
+      Write-Output ('[{0}] #{machine_name}: #{phase} finished in {1}s' -f \$now.ToString('yyyy-MM-dd HH:mm:ss'), \$elapsed)
+    } else {
+      Write-Output ('[{0}] #{machine_name}: #{phase} finished' -f \$now.ToString('yyyy-MM-dd HH:mm:ss'))
+    }
+  POWERSHELL
+end
+
+settings = load_settings!
+profile_settings = profile_settings_from(settings)
+managed_machines = settings['machines'].select { |m| m['role'] == 'managed' && m['enabled'] != false }
+control_machine = settings['machines'].find { |m| m['role'] == 'control' && m['enabled'] != false }
+ensure_host_ansible_key!(settings)
+
+Vagrant.configure('2') do |config|
+  # ---------------------------------------------------------------------------
+  # Global settings
+  # ---------------------------------------------------------------------------
+  config.vm.box = settings['settings']['box']
+  config.vm.box_version = settings['settings']['box_version'] if settings['settings']['box_version']
+  config.vm.box_architecture = settings.dig('settings', 'box_architecture') || 'amd64'
+  config.vm.box_check_update = false
+  config.vm.synced_folder '.', '/vagrant', disabled: true
+  config.vm.boot_timeout = settings.dig('settings', 'boot_timeout') || 600
+
+  bridge_interface = settings.dig('settings', 'network', 'bridge_interface')
+
+  # ---------------------------------------------------------------------------
+  # Machines
+  # ---------------------------------------------------------------------------
+  settings['machines'].each do |machine|
+    next if machine['enabled'] == false
+
+    config.vm.define machine['name'] do |node|
+      # -----------------------------------------------------------------------
+      # VM basics
+      # -----------------------------------------------------------------------
+      node.vm.hostname = "#{machine['hostname']}.#{settings['settings']['domain']}"
+
+      # Jawny forwarding SSH na przewidywalny port hosta.
+      # id: "ssh" pozwala Vagrantowi używać tego mapowania do `vagrant ssh`.
+      node.vm.network 'forwarded_port',
+        guest: 22,
+        host: machine['ssh_host_port'],
+        id: 'ssh',
+        auto_correct: false
+
+      # Bridged network z opcjonalnie wskazanym interfejsem, aby uniknąć pytania.
+      public_network_options = {
+        ip: machine['ip'],
+        netmask: settings['settings']['network']['netmask']
+      }
+      public_network_options[:bridge] = bridge_interface if bridge_interface && !bridge_interface.empty?
+      node.vm.network(settings['settings']['network']['type'] || 'public_network', **public_network_options)
+
+      # -----------------------------------------------------------------------
+      # Timing logs
+      # -----------------------------------------------------------------------
+      node.trigger.before :up do |trigger|
+        trigger.name = "#{machine['name']} up start timer"
+        trigger.run = { inline: ps_timer_start(settings, machine['name'], 'up') }
+      end
+
+      node.trigger.after :up do |trigger|
+        trigger.name = "#{machine['name']} up finish timer"
+        trigger.run = { inline: ps_timer_finish(settings, machine['name'], 'up') }
+        trigger.on_error = :continue
+      end
+
+      # -----------------------------------------------------------------------
+      # VirtualBox provider
+      # -----------------------------------------------------------------------
+      node.vm.provider 'virtualbox' do |vb|
+        vb.name = "Lab-#{machine['name']}"
+
+        # Domyślnie używaj zasobów z definicji maszyny.
+        # Profil zadziała TYLKO gdy jawnie ustawisz VAGRANT_PROFILE.
+        memory = profile_settings ? profile_settings['memory'] : machine['memory']
+        cpus = profile_settings ? profile_settings['cpus'] : machine['cpus']
+
+        vb.memory = memory
+        vb.cpus = cpus
+        vb.linked_clone = true
+        vb.gui = settings.dig('settings', 'virtualbox', 'gui') == true
+
+        vb.customize ['modifyvm', :id, '--nictype1', 'virtio']
+        vb.customize ['modifyvm', :id, '--nictype2', 'virtio']
+        vb.customize ['modifyvm', :id, '--natdnshostresolver1', 'on']
+        vb.customize ['modifyvm', :id, '--ioapic', 'on']
+        vb.customize ['modifyvm', :id, '--audio', 'none']
+        vb.customize ['modifyvm', :id, '--usb', 'off']
+        vb.customize ['modifyvm', :id, '--graphicscontroller', 'vmsvga']
+        vb.customize ['modifyvm', :id, '--vram', settings.dig('settings', 'virtualbox', 'vram') || 16]
+      end
+
+      # -----------------------------------------------------------------------
+      # Common provisioning
+      # -----------------------------------------------------------------------
+      node.vm.provision 'shell',
+        path: 'scripts/bootstrap-common.sh',
+        args: [
+          machine['ip'],
+          machine['hostname'],
+          settings['settings']['domain'],
+          settings['ansible_user']['name'],
+          settings['ansible_user']['password']
+        ],
+        name: 'Common Bootstrap'
+
+      if machine['role'] == 'control'
+        node.vm.provision 'file',
+          source: host_private_key_path(settings),
+          destination: '/tmp/ansible_lab_ed25519'
+
+        node.vm.provision 'file',
+          source: host_public_key_path(settings),
+          destination: '/tmp/ansible_lab_ed25519.pub'
+
+        node.vm.provision 'shell',
+          path: 'scripts/bootstrap-control.sh',
+          args: [settings['ansible_user']['name']],
+          name: 'Control Node Setup'
+
+        node.vm.provision 'file',
+          source: 'files/ansible.cfg',
+          destination: '/tmp/ansible.cfg'
+
+        node.vm.provision 'file',
+          source: 'ansible/inventory.ini',
+          destination: '/tmp/inventory.ini'
+
+        node.vm.provision 'shell',
+          name: 'Control Node Finalize',
+          inline: <<-SHELL
+            ANSIBLE_USER="#{settings['ansible_user']['name']}"
+
+            mkdir -p /etc/ansible
+            mv /tmp/ansible.cfg /etc/ansible/ansible.cfg
+
+            sudo -u $ANSIBLE_USER mkdir -p /home/$ANSIBLE_USER/ansible
+            mv /tmp/inventory.ini /home/$ANSIBLE_USER/ansible/inventory.ini
+            chown -R $ANSIBLE_USER:$ANSIBLE_USER /home/$ANSIBLE_USER/ansible
+
+            ln -sf /home/$ANSIBLE_USER/ansible/inventory.ini /etc/ansible/hosts
+          SHELL
+      else
+        node.vm.provision 'file',
+          source: host_public_key_path(settings),
+          destination: '/tmp/ansible_lab_ed25519.pub'
+
+        node.vm.provision 'shell',
+          path: 'scripts/bootstrap-node.sh',
+          args: [settings['ansible_user']['name']],
+          name: 'Managed Node Setup'
+      end
+
+      hosts_entries = settings['machines']
+        .select { |m| m['enabled'] != false }
+        .map { |m| "#{m['ip']} #{m['hostname']}.#{settings['settings']['domain']} #{m['hostname']}" }
+        .join("\n")
+
+      node.vm.provision 'shell',
+        name: 'Configure /etc/hosts',
+        inline: <<-SHELL
+          sed -i '/# Lab hosts/,$d' /etc/hosts
+          echo "" >> /etc/hosts
+          echo "# Lab hosts - generated by Vagrant" >> /etc/hosts
+          cat <<'EOF' >> /etc/hosts
+#{hosts_entries}
+EOF
+        SHELL
+    end
+  end
+end

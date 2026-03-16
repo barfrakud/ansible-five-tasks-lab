@@ -1,0 +1,21 @@
+# =============================================================================
+# fail2ban SSH Jail Configuration
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[sshd]
+enabled = true
+port = {{ ssh.port | default(22) }}
+filter = sshd
+logpath = /var/log/secure
+backend = systemd
+
+# Override default settings for SSH
+maxretry = 3
+findtime = 600
+bantime = 3600
+
+# Progressive ban (optional)
+# bantime.increment = true
+# bantime.factor = 2
+# bantime.maxtime = 604800

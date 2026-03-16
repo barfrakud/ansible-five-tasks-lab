@@ -1,0 +1,69 @@
+---
+# =============================================================================
+# Promtail - Installation
+# =============================================================================
+
+- name: Create promtail user
+  ansible.builtin.user:
+    name: promtail
+    system: true
+    shell: /sbin/nologin
+    home: /var/lib/promtail
+    create_home: false
+
+- name: Create Promtail directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: promtail
+    group: promtail
+    mode: '0755'
+  loop:
+    - "{{ promtail.install_dir }}"
+    - "{{ promtail.data_dir }}"
+    - "{{ promtail.config_dir }}"
+
+- name: Check if Promtail is already installed
+  ansible.builtin.stat:
+    path: "{{ promtail.install_dir }}/promtail-linux-amd64"
+  register: promtail_binary
+
+- name: Download Promtail
+  ansible.builtin.get_url:
+    url: "https://github.com/grafana/loki/releases/download/v{{ promtail.version }}/promtail-linux-amd64.zip"
+    dest: /tmp/promtail-linux-amd64.zip
+    mode: '0644'
+  when: not promtail_binary.stat.exists
+
+- name: Extract Promtail
+  ansible.builtin.unarchive:
+    src: /tmp/promtail-linux-amd64.zip
+    dest: "{{ promtail.install_dir }}"
+    remote_src: true
+    owner: promtail
+    group: promtail
+  when: not promtail_binary.stat.exists
+
+- name: Make Promtail executable
+  ansible.builtin.file:
+    path: "{{ promtail.install_dir }}/promtail-linux-amd64"
+    mode: '0755'
+
+- name: Create symlink for Promtail binary
+  ansible.builtin.file:
+    src: "{{ promtail.install_dir }}/promtail-linux-amd64"
+    dest: /usr/local/bin/promtail
+    state: link
+
+- name: Clean up downloaded archive
+  ansible.builtin.file:
+    path: /tmp/promtail-linux-amd64.zip
+    state: absent
+
+- name: Add promtail user to required groups for log access
+  ansible.builtin.user:
+    name: promtail
+    groups:
+      - adm
+      - systemd-journal
+    append: true

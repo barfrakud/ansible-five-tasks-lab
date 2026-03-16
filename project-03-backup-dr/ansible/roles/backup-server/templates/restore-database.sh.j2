@@ -1,0 +1,132 @@
+#!/bin/bash
+# =============================================================================
+# Restore Database Script
+# =============================================================================
+# Odtwarza bazę danych z backupu
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}/databases"
+LOG_DIR="{{ backup_log_dir }}"
+LOG_FILE="${LOG_DIR}/restore-db-$(date +%Y%m%d_%H%M%S).log"
+
+DB_HOST="{{ db_backup.host | default('localhost') }}"
+DB_PORT="{{ db_backup.port | default(3306) }}"
+DB_USER="{{ db_backup.user | default('backup_user') }}"
+DB_PASS="{{ vault_db_backup_password | default('') }}"
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+usage() {
+    cat << EOF
+Usage: $0 <database_name> [backup_file]
+
+Arguments:
+  database_name  Name of the database to restore
+  backup_file    Optional: specific backup file (default: latest)
+
+Examples:
+  $0 webapp_db
+  $0 webapp_db webapp_db_20241201_020000.sql.gz
+
+Available databases:
+$(ls -d ${BACKUP_ROOT}/*/ 2>/dev/null | xargs -n1 basename || echo "None found")
+
+EOF
+    exit 1
+}
+
+list_backups() {
+    local db=$1
+    echo "Available backups for ${db}:"
+    ls -lh "${BACKUP_ROOT}/${db}/"*.sql.gz 2>/dev/null | tail -10 || echo "No backups found"
+}
+
+# -----------------------------------------------------------------------------
+# Walidacja argumentów
+# -----------------------------------------------------------------------------
+if [ $# -lt 1 ]; then
+    usage
+fi
+
+DATABASE=$1
+BACKUP_FILE=${2:-}
+
+# Znajdź plik backupu
+if [ -z "$BACKUP_FILE" ]; then
+    BACKUP_FILE=$(ls -t "${BACKUP_ROOT}/${DATABASE}/"*.sql.gz 2>/dev/null | head -1)
+    if [ -z "$BACKUP_FILE" ]; then
+        log "ERROR: No backup found for database: ${DATABASE}"
+        list_backups "$DATABASE"
+        exit 1
+    fi
+else
+    BACKUP_FILE="${BACKUP_ROOT}/${DATABASE}/${BACKUP_FILE}"
+fi
+
+if [ ! -f "$BACKUP_FILE" ]; then
+    log "ERROR: Backup file not found: ${BACKUP_FILE}"
+    list_backups "$DATABASE"
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+log "=========================================="
+log "Starting database restore"
+log "=========================================="
+log "Database: ${DATABASE}"
+log "Backup file: ${BACKUP_FILE}"
+log "File size: $(ls -lh "$BACKUP_FILE" | awk '{print $5}')"
+log "=========================================="
+
+# Potwierdzenie
+echo ""
+echo "WARNING: This will OVERWRITE the existing database '${DATABASE}'!"
+echo ""
+read -p "Are you sure you want to continue? (yes/no): " confirm
+if [ "$confirm" != "yes" ]; then
+    log "Restore cancelled by user"
+    exit 0
+fi
+
+# Sprawdź połączenie z bazą
+if ! mysql --host="${DB_HOST}" --port="${DB_PORT}" --user="${DB_USER}" ${DB_PASS:+--password="${DB_PASS}"} -e "SELECT 1" &>/dev/null; then
+    log "ERROR: Cannot connect to database server"
+    exit 1
+fi
+
+# Utwórz backup przed restore
+log "Creating pre-restore backup..."
+PRE_RESTORE_FILE="${BACKUP_ROOT}/${DATABASE}/${DATABASE}_pre-restore_$(date +%Y%m%d_%H%M%S).sql.gz"
+mysqldump --host="${DB_HOST}" --port="${DB_PORT}" --user="${DB_USER}" ${DB_PASS:+--password="${DB_PASS}"} \
+    --single-transaction "${DATABASE}" 2>/dev/null | gzip > "$PRE_RESTORE_FILE"
+log "Pre-restore backup saved to: ${PRE_RESTORE_FILE}"
+
+# Wykonaj restore
+log "Restoring database..."
+if gunzip -c "$BACKUP_FILE" | mysql --host="${DB_HOST}" --port="${DB_PORT}" --user="${DB_USER}" ${DB_PASS:+--password="${DB_PASS}"} "${DATABASE}" 2>> "$LOG_FILE"; then
+    log "Database restore completed successfully"
+else
+    log "ERROR: Database restore failed"
+    log "You can restore from pre-restore backup: ${PRE_RESTORE_FILE}"
+    exit 1
+fi
+
+log "=========================================="
+log "Restore completed"
+log "=========================================="
+log "Please verify the restored database and restart affected applications"
+
+exit 0

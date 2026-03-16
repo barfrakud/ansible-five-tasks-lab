@@ -1,0 +1,15 @@
+# =============================================================================
+# MariaDB Role - Handlers
+# =============================================================================
+---
+- name: Restart MariaDB
+  ansible.builtin.systemd:
+    name: mariadb
+    state: restarted
+  when: mariadb_available | default(true)
+
+- name: Reload MariaDB
+  ansible.builtin.systemd:
+    name: mariadb
+    state: reloaded
+  when: mariadb_available | default(true)

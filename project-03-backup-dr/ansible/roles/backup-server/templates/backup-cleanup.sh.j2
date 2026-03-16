@@ -1,0 +1,93 @@
+#!/bin/bash
+# =============================================================================
+# Backup Cleanup Script
+# =============================================================================
+# Usuwa stare backupy zgodnie z polityką retencji
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}"
+LOG_DIR="{{ backup_log_dir }}"
+LOG_FILE="${LOG_DIR}/backup-cleanup-$(date +%Y%m%d).log"
+
+RETENTION_DAILY={{ backup_retention.daily }}
+RETENTION_WEEKLY={{ backup_retention.weekly }}
+RETENTION_MONTHLY={{ backup_retention.monthly }}
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+cleanup_directory() {
+    local dir=$1
+    local retention_days=$2
+    local type=$3
+    
+    log "Cleaning ${type} backups older than ${retention_days} days in ${dir}"
+    
+    local count_before=$(find "$dir" -maxdepth 2 -mindepth 2 -type d 2>/dev/null | wc -l)
+    
+    find "$dir" -maxdepth 2 -mindepth 2 -type d -mtime +${retention_days} -exec rm -rf {} \; 2>/dev/null || true
+    
+    local count_after=$(find "$dir" -maxdepth 2 -mindepth 2 -type d 2>/dev/null | wc -l)
+    local removed=$((count_before - count_after))
+    
+    log "  Removed ${removed} old ${type} backup(s)"
+}
+
+cleanup_database_backups() {
+    local dir="${BACKUP_ROOT}/databases"
+    local retention_days=$1
+    
+    log "Cleaning database backups older than ${retention_days} days"
+    
+    local count_before=$(find "$dir" -name "*.sql.gz" 2>/dev/null | wc -l)
+    
+    find "$dir" -name "*.sql.gz" -mtime +${retention_days} -delete 2>/dev/null || true
+    
+    local count_after=$(find "$dir" -name "*.sql.gz" 2>/dev/null | wc -l)
+    local removed=$((count_before - count_after))
+    
+    log "  Removed ${removed} old database backup(s)"
+}
+
+cleanup_logs() {
+    log "Cleaning old log files (older than 30 days)"
+    find "$LOG_DIR" -name "*.log" -mtime +30 -delete 2>/dev/null || true
+}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+log "=========================================="
+log "Starting backup cleanup"
+log "=========================================="
+
+# Przed cleanup - pokaż użycie dysku
+log "Disk usage before cleanup:"
+log "$(du -sh ${BACKUP_ROOT}/* 2>/dev/null || echo 'N/A')"
+
+# Cleanup według typu
+cleanup_directory "${BACKUP_ROOT}/daily" $RETENTION_DAILY "daily"
+cleanup_directory "${BACKUP_ROOT}/weekly" $((RETENTION_WEEKLY * 7)) "weekly"
+cleanup_directory "${BACKUP_ROOT}/monthly" $((RETENTION_MONTHLY * 30)) "monthly"
+cleanup_database_backups $RETENTION_DAILY
+cleanup_logs
+
+# Po cleanup - pokaż użycie dysku
+log "Disk usage after cleanup:"
+log "$(du -sh ${BACKUP_ROOT}/* 2>/dev/null || echo 'N/A')"
+
+log "=========================================="
+log "Backup cleanup completed"
+log "=========================================="
+
+exit 0

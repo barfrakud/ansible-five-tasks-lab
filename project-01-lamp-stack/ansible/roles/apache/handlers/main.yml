@@ -1,0 +1,20 @@
+# =============================================================================
+# Apache Role - Handlers
+# =============================================================================
+---
+- name: Restart Apache
+  ansible.builtin.systemd:
+    name: httpd
+    state: restarted
+  when: apache_available | default(true)
+
+- name: Reload Apache
+  ansible.builtin.systemd:
+    name: httpd
+    state: reloaded
+  when: apache_available | default(true)
+
+- name: Restore SELinux contexts
+  ansible.builtin.command:
+    cmd: restorecon -Rv /var/www
+  changed_when: true

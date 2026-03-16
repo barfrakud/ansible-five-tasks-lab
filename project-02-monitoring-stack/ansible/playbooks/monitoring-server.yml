@@ -1,0 +1,79 @@
+---
+# =============================================================================
+# Monitoring Server Playbook
+# =============================================================================
+# Wdraża tylko serwer monitoringu (Prometheus, Grafana, Alertmanager)
+# bez Node Exporter na innych serwerach.
+#
+# Użycie:
+#   ansible-playbook playbooks/monitoring-server.yml
+# =============================================================================
+
+- name: Deploy Monitoring Server
+  hosts: monitoring
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Deploying Monitoring Stack (Server Only)
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+  roles:
+    - role: mailhog
+      tags:
+        - mailhog
+    
+    - role: node_exporter
+      tags:
+        - node_exporter
+    
+    - role: prometheus
+      tags:
+        - prometheus
+    
+    - role: grafana
+      tags:
+        - grafana
+    
+    - role: alertmanager
+      tags:
+        - alertmanager
+
+  post_tasks:
+    - name: Wait for services to be ready
+      ansible.builtin.wait_for:
+        port: "{{ item }}"
+        host: localhost
+        timeout: 60
+      loop:
+        - "{{ monitoring_ports.prometheus }}"
+        - "{{ monitoring_ports.grafana }}"
+        - "{{ monitoring_ports.alertmanager }}"
+        - "{{ monitoring_ports.node_exporter }}"
+        - "{{ mailhog.http_port }}"
+      tags:
+        - verify
+
+    - name: Display access information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          MONITORING SERVER READY!
+          
+          • Prometheus:    http://{{ ansible_host }}:{{ monitoring_ports.prometheus }}
+          • Grafana:       http://{{ ansible_host }}:{{ monitoring_ports.grafana }}
+          • Alertmanager:  http://{{ ansible_host }}:{{ monitoring_ports.alertmanager }}
+          • Mailhog:       http://{{ ansible_host }}:{{ mailhog.http_port }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always

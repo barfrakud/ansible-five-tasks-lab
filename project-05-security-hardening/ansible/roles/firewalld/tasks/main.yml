@@ -1,0 +1,64 @@
+---
+# =============================================================================
+# firewalld - Firewall Configuration
+# =============================================================================
+
+- name: Ensure firewalld is installed
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld is running and enabled
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Set default zone
+  ansible.builtin.command:
+    cmd: firewall-cmd --set-default-zone={{ firewall_zone | default('public') }}
+  register: default_zone_result
+  changed_when: "'ZONE_ALREADY_SET' not in default_zone_result.stderr"
+
+- name: Allow configured services
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ firewall_services }}"
+  when: firewall_services is defined
+
+- name: Open configured ports
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ firewall_ports }}"
+  when: firewall_ports is defined
+
+- name: Configure rich rules
+  ansible.posix.firewalld:
+    rich_rule: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ firewall_rich_rules }}"
+  when: firewall_rich_rules is defined
+
+- name: Enable logging of denied packets
+  ansible.builtin.command:
+    cmd: firewall-cmd --set-log-denied={{ firewall.log_denied | default('all') }}
+  register: log_denied_result
+  changed_when: true
+
+- name: Display firewall status
+  ansible.builtin.command:
+    cmd: firewall-cmd --list-all
+  register: firewall_status
+  changed_when: false
+
+- name: Show firewall configuration
+  ansible.builtin.debug:
+    msg: "{{ firewall_status.stdout_lines }}"

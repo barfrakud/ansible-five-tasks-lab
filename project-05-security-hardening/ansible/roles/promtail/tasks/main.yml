@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Promtail - Log collector agent
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - promtail
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - promtail
+    - configure
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - promtail
+    - firewall

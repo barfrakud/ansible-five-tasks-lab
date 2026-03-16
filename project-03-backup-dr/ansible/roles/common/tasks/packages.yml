@@ -1,0 +1,24 @@
+---
+# =============================================================================
+# Instalacja wymaganych pakietów
+# =============================================================================
+
+- name: Install required packages for backup operations
+  ansible.builtin.dnf:
+    name:
+      - rsync
+      - openssh-clients
+      - gzip
+      - bzip2
+      - xz
+      - tar
+      - crontabs
+      - s-nail  # zamiennik mailx w RHEL 9
+      - policycoreutils-python-utils
+    state: present
+    
+- name: Ensure crond is running
+  ansible.builtin.systemd:
+    name: crond
+    state: started
+    enabled: true

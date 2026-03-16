@@ -1,0 +1,3 @@
+# PLACEHOLDER - Replace with actual SSH public key
+# Generate with: ssh-keygen -t ed25519 -C "content_editor@lab.local" -f ~/.ssh/content_editor_key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlaceholderKeyReplaceWithActualContentEditorKey content_editor@lab.local

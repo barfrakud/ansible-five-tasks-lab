@@ -1,0 +1,21 @@
+# =============================================================================
+# Common Role - SELinux Configuration
+# =============================================================================
+---
+- name: Ensure SELinux is in enforcing mode
+  ansible.posix.selinux:
+    policy: "{{ selinux_policy }}"
+    state: "{{ selinux_state }}"
+  register: selinux_result
+  tags:
+    - selinux
+    - security
+
+- name: Reboot if SELinux state changed
+  ansible.builtin.reboot:
+    msg: "Rebooting due to SELinux state change"
+    reboot_timeout: 300
+  when: selinux_result.reboot_required | default(false)
+  tags:
+    - selinux
+    - security

@@ -1,0 +1,67 @@
+---
+# =============================================================================
+# AIDE - Advanced Intrusion Detection Environment
+# =============================================================================
+
+- name: Install AIDE
+  ansible.builtin.dnf:
+    name: aide
+    state: present
+
+- name: Create AIDE directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  loop:
+    - /var/lib/aide
+    - /var/log/aide
+
+- name: Configure AIDE
+  ansible.builtin.template:
+    src: aide.conf.j2
+    dest: /etc/aide.conf
+    owner: root
+    group: root
+    mode: '0600'
+
+- name: Check if AIDE database exists
+  ansible.builtin.stat:
+    path: "{{ aide.database_path }}"
+  register: aide_db
+
+- name: Initialize AIDE database (this may take a while)
+  ansible.builtin.command:
+    cmd: aide --init
+  when: not aide_db.stat.exists
+  register: aide_init
+  changed_when: aide_init.rc == 0
+
+- name: Move new AIDE database to active
+  ansible.builtin.copy:
+    src: "{{ aide.database_new_path }}"
+    dest: "{{ aide.database_path }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: '0600'
+  when: not aide_db.stat.exists
+
+- name: Create AIDE check script
+  ansible.builtin.template:
+    src: aide-check.sh.j2
+    dest: /usr/local/bin/aide-check.sh
+    owner: root
+    group: root
+    mode: '0700'
+
+- name: Setup AIDE daily check cron job
+  ansible.builtin.cron:
+    name: "AIDE daily integrity check"
+    user: root
+    hour: "5"
+    minute: "0"
+    job: "/usr/local/bin/aide-check.sh >> {{ aide.log_path }} 2>&1"
+    state: present

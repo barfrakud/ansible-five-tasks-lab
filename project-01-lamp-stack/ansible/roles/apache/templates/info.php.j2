@@ -1,0 +1,100 @@
+<?php
+/**
+ * PHP Info Page for {{ item.server_name }}
+ * Managed by Ansible - Do not edit manually
+ */
+
+// Security check - only allow from local network
+$allowed_networks = ['10.28.0.', '127.0.0.1', '::1'];
+$client_ip = $_SERVER['REMOTE_ADDR'];
+$allowed = false;
+
+foreach ($allowed_networks as $network) {
+    if (strpos($client_ip, $network) === 0 || $client_ip === $network) {
+        $allowed = true;
+        break;
+    }
+}
+
+if (!$allowed) {
+    http_response_code(403);
+    die('Access denied');
+}
+?>
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHP Info - {{ item.server_name }}</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background: #f5f5f5; }
+        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .info-box { background: white; padding: 15px; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { margin: 0; }
+        h2 { color: #333; border-bottom: 2px solid #667eea; padding-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        td { padding: 8px; border-bottom: 1px solid #eee; }
+        td:first-child { font-weight: bold; width: 200px; color: #666; }
+        .status-ok { color: #28a745; }
+        .status-error { color: #dc3545; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🐘 PHP Info - {{ item.server_name }}</h1>
+        <p>{{ item.description | default('Web Application') }}</p>
+    </div>
+    
+    <div class="info-box">
+        <h2>Server Information</h2>
+        <table>
+            <tr><td>Server Name</td><td>{{ item.server_name }}</td></tr>
+            <tr><td>Document Root</td><td>{{ item.document_root }}</td></tr>
+            <tr><td>PHP Version</td><td><?php echo phpversion(); ?></td></tr>
+            <tr><td>Server Software</td><td><?php echo $_SERVER['SERVER_SOFTWARE']; ?></td></tr>
+            <tr><td>Server Time</td><td><?php echo date('Y-m-d H:i:s'); ?></td></tr>
+            <tr><td>Timezone</td><td><?php echo date_default_timezone_get(); ?></td></tr>
+        </table>
+    </div>
+    
+    <div class="info-box">
+        <h2>PHP Extensions</h2>
+        <table>
+            <?php
+            $required_extensions = ['mysqli', 'pdo', 'pdo_mysql', 'mbstring', 'xml', 'curl', 'gd', 'json', 'opcache'];
+            foreach ($required_extensions as $ext) {
+                $loaded = extension_loaded($ext);
+                $status_class = $loaded ? 'status-ok' : 'status-error';
+                $status_text = $loaded ? '✓ Loaded' : '✗ Not loaded';
+                echo "<tr><td>$ext</td><td class='$status_class'>$status_text</td></tr>";
+            }
+            ?>
+        </table>
+    </div>
+    
+{% if item.has_database | default(false) %}
+    <div class="info-box">
+        <h2>Database Configuration</h2>
+        <table>
+            <tr><td>Database Name</td><td>{{ item.db_name }}</td></tr>
+            <tr><td>Database User</td><td>{{ item.db_user }}</td></tr>
+            <tr><td>Database Host</td><td>{{ db_connection.host }}</td></tr>
+            <tr><td>Database Port</td><td>{{ db_connection.port }}</td></tr>
+        </table>
+        <p><a href="db-test.php">→ Test Database Connection</a></p>
+    </div>
+{% endif %}
+    
+    <div class="info-box">
+        <h2>Full PHP Info</h2>
+        <p><a href="?phpinfo=1">Show full phpinfo()</a></p>
+    </div>
+    
+    <?php
+    if (isset($_GET['phpinfo'])) {
+        phpinfo();
+    }
+    ?>
+</body>
+</html>

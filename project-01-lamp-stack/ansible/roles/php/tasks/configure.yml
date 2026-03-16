@@ -1,0 +1,40 @@
+# =============================================================================
+# PHP Role - Configuration Tasks
+# =============================================================================
+---
+- name: Create PHP log directory
+  ansible.builtin.file:
+    path: /var/log/php
+    state: directory
+    owner: apache
+    group: apache
+    mode: '0755'
+  tags:
+    - php
+    - configure
+
+- name: Configure php.ini
+  ansible.builtin.template:
+    src: php.ini.j2
+    dest: /etc/php.ini
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+  notify: Restart PHP-FPM
+  tags:
+    - php
+    - configure
+
+- name: Configure PHP opcache
+  ansible.builtin.template:
+    src: opcache.ini.j2
+    dest: /etc/php.d/10-opcache.ini
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart PHP-FPM
+  tags:
+    - php
+    - configure
+    - opcache

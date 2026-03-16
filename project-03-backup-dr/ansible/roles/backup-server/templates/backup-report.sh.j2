@@ -1,0 +1,92 @@
+#!/bin/bash
+# =============================================================================
+# Backup Report Script
+# =============================================================================
+# Generuje dzienny raport o stanie backupów
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}"
+LOG_DIR="{{ backup_log_dir }}"
+REPORT_FILE="${LOG_DIR}/daily-report-$(date +%Y%m%d).txt"
+ALERT_EMAIL="{{ backup_alert_email }}"
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+
+cat > "$REPORT_FILE" << EOF
+==========================================
+Daily Backup Report
+==========================================
+Date: $(date)
+Server: $(hostname)
+==========================================
+
+=== Storage Usage ===
+$(df -h "$BACKUP_ROOT")
+
+=== Backup Sizes ===
+Daily:   $(du -sh "${BACKUP_ROOT}/daily" 2>/dev/null | cut -f1 || echo "N/A")
+Weekly:  $(du -sh "${BACKUP_ROOT}/weekly" 2>/dev/null | cut -f1 || echo "N/A")
+Monthly: $(du -sh "${BACKUP_ROOT}/monthly" 2>/dev/null | cut -f1 || echo "N/A")
+DBs:     $(du -sh "${BACKUP_ROOT}/databases" 2>/dev/null | cut -f1 || echo "N/A")
+Total:   $(du -sh "${BACKUP_ROOT}" 2>/dev/null | cut -f1 || echo "N/A")
+
+=== Latest Backups ===
+EOF
+
+{% for host in groups['backup_clients'] %}
+_date=$(stat -c %y "${BACKUP_ROOT}/daily/{{ host }}/latest" 2>/dev/null | cut -d. -f1 || true)
+_size=$(du -shL "${BACKUP_ROOT}/daily/{{ host }}/latest" 2>/dev/null | cut -f1 || true)
+cat >> "$REPORT_FILE" << EOF
+{{ host }}:
+  Path: ${BACKUP_ROOT}/daily/{{ host }}/latest
+  Date: ${_date:-N/A}
+  Size: ${_size:-N/A}
+EOF
+{% endfor %}
+
+cat >> "$REPORT_FILE" << EOF
+
+=== Database Backups ===
+{% for db in backup_databases | default([]) %}
+{{ db }}:
+  Path: ${BACKUP_ROOT}/daily/node2/latest/backup/databases/{{ db }}
+  Latest: $(ls -t "${BACKUP_ROOT}/daily/node2/latest/backup/databases/{{ db }}/"*.sql.gz 2>/dev/null | head -1 || echo "N/A")
+  Size: $(ls -lh "${BACKUP_ROOT}/daily/node2/latest/backup/databases/{{ db }}/"*_latest.sql.gz 2>/dev/null | awk '{print $5}' || echo "N/A")
+
+{% endfor %}
+
+=== Backup Schedule ===
+Daily Files:    {{ backup_schedule.files.hour }}:{{ backup_schedule.files.minute }}
+Daily Database: {{ backup_schedule.databases.hour }}:{{ backup_schedule.databases.minute }}
+Weekly:         Sunday {{ backup_schedule.weekly.hour }}:{{ backup_schedule.weekly.minute }}
+Monthly:        1st {{ backup_schedule.monthly.hour }}:{{ backup_schedule.monthly.minute }}
+
+=== Retention Policy ===
+Daily:   {{ backup_retention.daily }} days
+Weekly:  {{ backup_retention.weekly }} weeks
+Monthly: {{ backup_retention.monthly }} months
+
+==========================================
+End of Report
+==========================================
+EOF
+
+# Wyświetl raport
+cat "$REPORT_FILE"
+
+# Wyślij email z raportem
+{% if backup_reporting.daily_report %}
+if command -v mail &>/dev/null; then
+    mail -s "Daily Backup Report - $(hostname) - $(date +%Y-%m-%d)" "$ALERT_EMAIL" < "$REPORT_FILE"
+fi
+{% endif %}
+
+exit 0

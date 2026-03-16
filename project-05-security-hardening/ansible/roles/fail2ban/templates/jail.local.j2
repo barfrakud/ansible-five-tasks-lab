@@ -1,0 +1,30 @@
+# =============================================================================
+# fail2ban Configuration
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[DEFAULT]
+# Ban settings
+bantime = {{ fail2ban.bantime }}
+findtime = {{ fail2ban.findtime }}
+maxretry = {{ fail2ban.maxretry }}
+
+# Ignore local network
+ignoreip = {{ fail2ban.ignoreip | join(' ') }}
+
+# Backend
+backend = systemd
+
+# Ban action (use firewalld)
+banaction = firewallcmd-rich-rules[actiontype=<multiport>]
+banaction_allports = firewallcmd-rich-rules[actiontype=<allports>]
+
+# Logging
+logtarget = /var/log/fail2ban/fail2ban.log
+loglevel = INFO
+
+# Email notifications (disabled by default)
+# destemail = security@lab.local
+# sender = fail2ban@{{ ansible_hostname }}
+# mta = sendmail
+# action = %(action_mwl)s

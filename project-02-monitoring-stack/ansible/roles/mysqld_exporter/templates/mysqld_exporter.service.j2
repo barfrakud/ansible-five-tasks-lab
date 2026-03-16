@@ -1,0 +1,23 @@
+[Unit]
+Description=MySQL/MariaDB Exporter for Prometheus
+Documentation=https://github.com/prometheus/mysqld_exporter
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prometheus
+Group=prometheus
+ExecStart=/usr/local/bin/mysqld_exporter \
+    --config.my-cnf=/etc/mysqld_exporter/.my.cnf \
+    --web.listen-address=":{{ monitoring_ports.mysqld_exporter }}"
+Restart=on-failure
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

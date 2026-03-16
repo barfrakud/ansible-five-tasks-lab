@@ -1,0 +1,73 @@
+---
+# =============================================================================
+# Playbook: SSH Hardening Only
+# =============================================================================
+# Playbook do hardeningu SSH (bez zarządzania użytkownikami)
+#
+# Użycie:
+#   ansible-playbook playbooks/ssh-hardening.yml
+#   ansible-playbook playbooks/ssh-hardening.yml --check --diff
+#   ansible-playbook playbooks/ssh-hardening.yml --limit dbservers
+# =============================================================================
+
+- name: SSH Hardening
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display target information
+      ansible.builtin.debug:
+        msg: "Hardening SSH on {{ inventory_hostname }} ({{ ansible_host }})"
+      tags:
+        - always
+
+    - name: Backup current sshd_config
+      ansible.builtin.copy:
+        src: /etc/ssh/sshd_config
+        dest: "/etc/ssh/sshd_config.backup.{{ ansible_date_time.epoch }}"
+        remote_src: true
+        mode: '0600'
+      tags:
+        - backup
+
+  roles:
+    - role: ssh
+      tags:
+        - ssh
+        - hardening
+
+  post_tasks:
+    - name: Test SSH configuration syntax
+      ansible.builtin.command:
+        cmd: /usr/sbin/sshd -t
+      register: sshd_test
+      changed_when: false
+      failed_when: sshd_test.rc != 0
+      tags:
+        - verify
+
+    - name: Display SSH configuration status
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          SSH Hardening Status: {{ 'SUCCESS' if sshd_test.rc == 0 else 'FAILED' }}
+          Configuration file: /etc/ssh/sshd_config
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+    - name: Display important SSH settings
+      ansible.builtin.shell: |
+        echo "=== Current SSH Settings ==="
+        grep -E "^(PermitRootLogin|PasswordAuthentication|PubkeyAuthentication|AllowGroups|MaxAuthTries)" /etc/ssh/sshd_config || true
+      register: ssh_settings
+      changed_when: false
+      tags:
+        - verify
+
+    - name: Show SSH settings
+      ansible.builtin.debug:
+        msg: "{{ ssh_settings.stdout_lines }}"
+      tags:
+        - verify

@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Handlers for Apache Exporter
+# =============================================================================
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart apache_exporter
+  ansible.builtin.systemd:
+    name: apache_exporter
+    state: restarted

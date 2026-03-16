@@ -1,0 +1,15 @@
+# =============================================================================
+# /etc/hosts - Lab Environment
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+# Localhost entries
+127.0.0.1   localhost localhost.localdomain localhost4 localhost4.localdomain4
+::1         localhost localhost.localdomain localhost6 localhost6.localdomain6
+
+# Lab servers
+{{ network.control_server }}   control control.{{ domain_name }}
+{{ network.web_server }}   node1 node1.{{ domain_name }} webapp.{{ domain_name }}
+{{ network.db_server }}   node2 node2.{{ domain_name }} db.{{ domain_name }}
+{{ network.monitoring_server }}   node3 node3.{{ domain_name }}

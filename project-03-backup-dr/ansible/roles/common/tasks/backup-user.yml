@@ -1,0 +1,37 @@
+---
+# =============================================================================
+# Tworzenie użytkownika backup
+# =============================================================================
+
+- name: Create backup group
+  ansible.builtin.group:
+    name: "{{ backup_group }}"
+    gid: "{{ backup_gid }}"
+    state: present
+
+- name: Create backup user
+  ansible.builtin.user:
+    name: "{{ backup_user }}"
+    uid: "{{ backup_uid }}"
+    group: "{{ backup_group }}"
+    home: "/home/{{ backup_user }}"
+    shell: /bin/bash
+    comment: "Backup Service Account"
+    create_home: true
+    state: present
+
+- name: Create .ssh directory for backup user
+  ansible.builtin.file:
+    path: "/home/{{ backup_user }}/.ssh"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0700'
+
+- name: Create backup log directory
+  ansible.builtin.file:
+    path: "{{ backup_log_dir }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'

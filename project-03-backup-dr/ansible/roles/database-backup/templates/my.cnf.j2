@@ -1,0 +1,19 @@
+# MariaDB client configuration for backup user
+# Managed by Ansible - Do not edit manually
+
+[client]
+user = {{ db_backup.user }}
+password = {{ vault_db_backup_password }}
+host = {{ db_backup.host | default('localhost') }}
+port = {{ db_backup.port | default(3306) }}
+
+[mysqldump]
+user = {{ db_backup.user }}
+password = {{ vault_db_backup_password }}
+host = {{ db_backup.host | default('localhost') }}
+port = {{ db_backup.port | default(3306) }}
+single-transaction
+routines
+triggers
+events
+quick

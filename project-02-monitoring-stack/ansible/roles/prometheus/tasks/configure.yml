@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# Prometheus Configuration Tasks
+# =============================================================================
+
+- name: Configure Prometheus main configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ prometheus.config_dir }}/prometheus.yml"
+    owner: "{{ prometheus.user }}"
+    group: "{{ prometheus.group }}"
+    mode: '0644'
+    validate: "{{ prometheus.install_dir }}/promtool check config %s"
+  notify: Reload Prometheus
+
+- name: Configure Prometheus alert rules
+  ansible.builtin.template:
+    src: alert.rules.yml.j2
+    dest: "{{ prometheus.config_dir }}/rules/alert.rules.yml"
+    owner: "{{ prometheus.user }}"
+    group: "{{ prometheus.group }}"
+    mode: '0644'
+    validate: "{{ prometheus.install_dir }}/promtool check rules %s"
+  notify: Reload Prometheus
+
+- name: Configure Prometheus systemd service
+  ansible.builtin.template:
+    src: prometheus.service.j2
+    dest: /etc/systemd/system/prometheus.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - Reload systemd
+    - Restart Prometheus
+
+- name: Ensure Prometheus is started and enabled
+  ansible.builtin.systemd:
+    name: prometheus
+    state: started
+    enabled: true
+    daemon_reload: true

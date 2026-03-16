@@ -1,0 +1,45 @@
+---
+# =============================================================================
+# Konfiguracja lokalnego backupu bazy danych
+# =============================================================================
+# Skrypt uruchamiany lokalnie na serwerze bazy danych
+# Backup server pobiera pliki przez rsync
+# =============================================================================
+
+- name: Create backup directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+  loop:
+    - "{{ backup_root }}/databases"
+    - "{{ backup_log_dir }}"
+    - "{{ backup_scripts_dir }}"
+
+- name: Create per-database directories
+  ansible.builtin.file:
+    path: "{{ backup_root }}/databases/{{ item }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+  loop: "{{ backup_databases | default([]) }}"
+
+- name: Deploy local database backup script
+  ansible.builtin.template:
+    src: local-db-backup.sh.j2
+    dest: "{{ backup_scripts_dir }}/local-db-backup.sh"
+    owner: root
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Setup cron job for local database backup
+  ansible.builtin.cron:
+    name: "Local database backup"
+    minute: "{{ backup_schedule.databases.minute | default('30') }}"
+    hour: "{{ backup_schedule.databases.hour | default('2') }}"
+    job: "{{ backup_scripts_dir }}/local-db-backup.sh >> {{ backup_log_dir }}/cron-db-backup.log 2>&1"
+    user: root
+    state: present

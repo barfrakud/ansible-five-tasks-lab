@@ -1,0 +1,78 @@
+---
+# =============================================================================
+# Playbook: Setup Backup Clients
+# =============================================================================
+# Konfiguruje klientów backupu (serwery do backupowania)
+# Zawiera również konfigurację backupu bazy danych dla db_servers
+# =============================================================================
+
+- name: Setup Backup Clients
+  hosts: backup_clients
+  become: true
+  gather_facts: true
+  serial: 1  # Wykonuj sekwencyjnie (pobieranie klucza SSH)
+  
+  pre_tasks:
+    - name: Display client information
+      ansible.builtin.debug:
+        msg: |
+          Configuring backup client: {{ inventory_hostname }}
+          Paths to backup: {{ backup_paths | default([]) | join(', ') }}
+          Has database: {{ has_database | default(false) }}
+          
+  roles:
+    - role: common
+      tags: common
+    - role: backup-client
+      tags: backup-client
+      
+  post_tasks:
+    - name: Verify SSH access from backup server
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Backup Client Ready: {{ inventory_hostname }}
+          ========================================
+          Backup paths configured:
+          {% for path in backup_paths | default([]) %}
+          - {{ path }}
+          {% endfor %}
+          
+          SSH access allowed from: {{ backup_allowed_sources | join(', ') }}
+          ========================================
+
+# -----------------------------------------------------------------------------
+# Konfiguracja Database Backup (dla hostów z has_database: true)
+# -----------------------------------------------------------------------------
+- name: Setup Database Backup
+  hosts: db_servers
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+    
+  pre_tasks:
+    - name: Display database backup information
+      ansible.builtin.debug:
+        msg: |
+          Configuring database backup for: {{ inventory_hostname }}
+          Database type: {{ db_type | default('mariadb') }}
+          Databases: {{ backup_databases | default([]) | join(', ') }}
+          
+  roles:
+    - role: database-backup
+      tags: database-backup
+      
+  post_tasks:
+    - name: Database backup configured
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Database Backup Ready: {{ inventory_hostname }}
+          ========================================
+          Type: {{ db_type | default('mariadb') }}
+          Databases:
+          {% for db in backup_databases | default([]) %}
+          - {{ db }}
+          {% endfor %}
+          ========================================

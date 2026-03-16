@@ -1,0 +1,93 @@
+---
+# =============================================================================
+# Master Playbook - Security Hardening & SOC
+# =============================================================================
+# Uruchomienie: ansible-playbook playbooks/site.yml
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# FAZA 0: Security Server Setup (node5)
+# -----------------------------------------------------------------------------
+- name: "FAZA 0: Security Server Provisioning"
+  import_playbook: 00-security-server-provision.yml
+  tags:
+    - phase0
+    - security-server
+
+- name: "FAZA 0: Loki SIEM Installation"
+  import_playbook: 01-loki-install.yml
+  tags:
+    - phase0
+    - loki
+
+# -----------------------------------------------------------------------------
+# FAZA 1: Agenty na node1-4
+# -----------------------------------------------------------------------------
+- name: "FAZA 1: Promtail Agents Installation"
+  import_playbook: 10-promtail-agents.yml
+  tags:
+    - phase1
+    - promtail
+
+# -----------------------------------------------------------------------------
+# FAZA 2: Compliance Tools (node1-5)
+# -----------------------------------------------------------------------------
+- name: "FAZA 2: OpenSCAP Installation"
+  import_playbook: 20-openscap-install.yml
+  tags:
+    - phase2
+    - openscap
+
+- name: "FAZA 2: Lynis Installation"
+  import_playbook: 22-lynis-install.yml
+  tags:
+    - phase2
+    - lynis
+
+# -----------------------------------------------------------------------------
+# FAZA 3: Hardening (node1-4)
+# -----------------------------------------------------------------------------
+- name: "FAZA 3: Kernel Hardening"
+  import_playbook: 30-kernel-hardening.yml
+  tags:
+    - phase3
+    - hardening
+    - kernel
+
+- name: "FAZA 3: SSH Hardening"
+  import_playbook: 33-ssh-hardening.yml
+  tags:
+    - phase3
+    - hardening
+    - ssh
+
+- name: "FAZA 3: Firewall Configuration"
+  import_playbook: 32-firewall.yml
+  tags:
+    - phase3
+    - hardening
+    - firewall
+
+# -----------------------------------------------------------------------------
+# FAZA 4: Detection (node1-4)
+# -----------------------------------------------------------------------------
+- name: "FAZA 4: Auditd Configuration"
+  import_playbook: 40-auditd.yml
+  tags:
+    - phase4
+    - detection
+    - auditd
+
+- name: "FAZA 4: AIDE Installation"
+  import_playbook: 41-aide.yml
+  tags:
+    - phase4
+    - detection
+    - aide
+
+- name: "FAZA 4: fail2ban Installation"
+  import_playbook: 42-fail2ban.yml
+  tags:
+    - phase4
+    - detection
+    - fail2ban

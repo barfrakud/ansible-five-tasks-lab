@@ -1,0 +1,25 @@
+#!/bin/bash
+# =============================================================================
+# Post-Backup Hook
+# =============================================================================
+# Wykonywany po zakończeniu backupu
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+LOG_FILE="/var/log/backup/post-backup.log"
+mkdir -p "$(dirname $LOG_FILE)"
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$LOG_FILE"
+}
+
+log "Post-backup hook started on {{ inventory_hostname }}"
+
+# Cleanup plików tymczasowych
+rm -rf {{ backup_client.temp_dir | default('/tmp/backup') }}/* 2>/dev/null || true
+log "Temp files cleaned"
+
+log "Post-backup hook completed"
+exit 0

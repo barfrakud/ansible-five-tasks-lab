@@ -1,0 +1,109 @@
+---
+# =============================================================================
+# Master Playbook - User & SSH Management
+# =============================================================================
+# Główny playbook orkiestrujący całe wdrożenie zarządzania użytkownikami i SSH
+#
+# Użycie:
+#   ansible-playbook playbooks/site.yml
+#   ansible-playbook playbooks/site.yml --tags users
+#   ansible-playbook playbooks/site.yml --tags ssh
+#   ansible-playbook playbooks/site.yml --check --diff
+# =============================================================================
+
+# =============================================================================
+# PLAY 1: Zarządzanie użytkownikami na wszystkich serwerach
+# =============================================================================
+- name: User & SSH Management - User Configuration
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  vars_files:
+    - ../vars/users.yml
+    - ../vault/user-passwords.yml
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          Date: {{ ansible_date_time.iso8601 }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+      tags:
+        - always
+
+  roles:
+    - role: users
+      tags:
+        - users
+        - create
+        - groups
+        - ssh-keys
+
+    - role: sudo
+      tags:
+        - sudo
+        - users
+
+    - role: password-policy
+      tags:
+        - password-policy
+        - security
+
+  post_tasks:
+    - name: Display user management summary
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          User management completed on {{ inventory_hostname }}
+          Users configured: {{ users | selectattr('state', 'equalto', 'present') | list | length }}
+          Users to remove: {{ removed_users | default([]) | length }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+# =============================================================================
+# PLAY 2: SSH Hardening na wszystkich serwerach
+# =============================================================================
+- name: User & SSH Management - SSH Hardening
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  roles:
+    - role: ssh
+      tags:
+        - ssh
+        - hardening
+        - security
+
+  post_tasks:
+    - name: Verify SSH service is running
+      ansible.builtin.systemd:
+        name: sshd
+        state: started
+      register: sshd_status
+      tags:
+        - ssh
+        - verify
+
+    - name: Display SSH hardening summary
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          SSH hardening completed on {{ inventory_hostname }}
+          SSH Service Status: {{ sshd_status.status.ActiveState | default('unknown') }}
+          Password Auth: {{ 'Enabled' if ssh.allow_password | default(false) else 'Disabled' }}
+          Root Login: Disabled
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always

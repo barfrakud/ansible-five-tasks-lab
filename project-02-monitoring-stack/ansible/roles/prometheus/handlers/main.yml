@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# Prometheus Handlers
+# =============================================================================
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart Prometheus
+  ansible.builtin.systemd:
+    name: prometheus
+    state: restarted
+
+- name: Reload Prometheus
+  ansible.builtin.systemd:
+    name: prometheus
+    state: reloaded

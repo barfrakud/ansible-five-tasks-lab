@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# Alertmanager Role Defaults
+# =============================================================================
+
+alertmanager:
+  version: "0.26.0"
+  user: alertmanager
+  group: alertmanager
+  install_dir: /opt/alertmanager
+  config_dir: /etc/alertmanager
+  data_dir: /var/lib/alertmanager
+  web_listen_address: "0.0.0.0:9093"
+  group_wait: "30s"
+  group_interval: "5m"
+  repeat_interval: "4h"

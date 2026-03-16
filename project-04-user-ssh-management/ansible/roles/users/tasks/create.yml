@@ -1,0 +1,76 @@
+---
+# =============================================================================
+# Role: users - User Creation Tasks
+# =============================================================================
+# Tworzenie kont użytkowników na odpowiednich serwerach
+# =============================================================================
+
+- name: Create user accounts
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    comment: "{{ item.comment | default(omit) }}"
+    uid: "{{ item.uid }}"
+    groups: "{{ item.groups | join(',') }}"
+    shell: "{{ item.shell | default('/bin/bash') }}"
+    password: "{{ user_passwords[item.username] | password_hash('sha512') }}"
+    create_home: true
+    state: present
+    update_password: on_create
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+  no_log: true  # Ukryj hasła w logach
+
+- name: Ensure home directory permissions
+  ansible.builtin.file:
+    path: "/home/{{ item.username }}"
+    state: directory
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: '0700'
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+
+- name: Create .ssh directory for users
+  ansible.builtin.file:
+    path: "/home/{{ item.username }}/.ssh"
+    state: directory
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: '0700'
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+
+- name: Display created users
+  ansible.builtin.debug:
+    msg: "User '{{ item.username }}' ({{ item.comment }}) created on {{ inventory_hostname }}"
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - ansible_verbosity >= 1
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)

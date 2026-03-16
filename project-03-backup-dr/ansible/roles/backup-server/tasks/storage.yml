@@ -1,0 +1,54 @@
+---
+# =============================================================================
+# Konfiguracja storage dla backupów
+# =============================================================================
+
+- name: Create backup root directory
+  ansible.builtin.file:
+    path: "{{ backup_root }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Create backup subdirectories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+  loop:
+    - "{{ backup_storage.daily }}"
+    - "{{ backup_storage.weekly }}"
+    - "{{ backup_storage.monthly }}"
+    - "{{ backup_storage.databases }}"
+    - "{{ backup_storage.configs }}"
+
+- name: Create per-host backup directories
+  ansible.builtin.file:
+    path: "{{ backup_storage.daily }}/{{ item }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+  loop: "{{ groups['backup_clients'] }}"
+
+- name: Create scripts directory
+  ansible.builtin.file:
+    path: "{{ backup_scripts_dir }}"
+    state: directory
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Check available disk space
+  ansible.builtin.shell: |
+    df -m {{ backup_root }} | tail -1 | awk '{print $4}'
+  register: available_space
+  changed_when: false
+
+- name: Warn if disk space is low
+  ansible.builtin.debug:
+    msg: "WARNING: Only {{ available_space.stdout }}MB available on {{ backup_root }}"
+  when: available_space.stdout | int < backup_min_free_space_mb

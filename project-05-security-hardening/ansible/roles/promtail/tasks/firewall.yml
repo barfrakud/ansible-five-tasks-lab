@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# Promtail - Firewall Configuration
+# =============================================================================
+
+- name: Open Promtail metrics port in firewall (for monitoring)
+  ansible.posix.firewalld:
+    port: "{{ promtail.http_listen_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Add rich rule for Promtail metrics (security server only)
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="{{ security_server.ip }}" port port="{{ promtail.http_listen_port }}" protocol="tcp" accept'
+    permanent: true
+    state: enabled
+    immediate: true

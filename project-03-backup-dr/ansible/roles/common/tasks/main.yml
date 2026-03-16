@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Role: common - Wspólna konfiguracja dla wszystkich hostów
+# =============================================================================
+
+- name: Include package installation tasks
+  ansible.builtin.include_tasks: packages.yml
+  tags:
+    - packages
+    - common
+
+- name: Include backup user tasks
+  ansible.builtin.include_tasks: backup-user.yml
+  tags:
+    - backup-user
+    - common
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - firewall
+    - common

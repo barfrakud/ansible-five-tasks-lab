@@ -1,0 +1,15 @@
+# =============================================================================
+# Disable Unnecessary Kernel Modules
+# Managed by Ansible - Do not edit manually
+# CIS Benchmark Compliant
+# =============================================================================
+
+# Disable USB storage (CIS 1.1.1.8) - uncomment if needed
+# install usb-storage /bin/true
+
+# Disable Firewire (CIS 1.1.1.7)
+install firewire-core /bin/true
+install firewire-ohci /bin/true
+
+# Disable Thunderbolt
+install thunderbolt /bin/true

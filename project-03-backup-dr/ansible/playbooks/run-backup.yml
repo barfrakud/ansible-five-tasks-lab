@@ -1,0 +1,86 @@
+---
+# =============================================================================
+# Playbook: Run Backup
+# =============================================================================
+# Uruchamia backup na żądanie (ad-hoc)
+# Architektura:
+#   1. Najpierw uruchamia lokalny backup bazy na db_servers (node2)
+#   2. Potem backup_server (node4) pobiera wszystkie pliki przez rsync
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Krok 1: Lokalny backup bazy danych na serwerze DB
+# -----------------------------------------------------------------------------
+- name: Run Local Database Backup
+  hosts: db_servers
+  become: true
+  gather_facts: true
+  
+  tasks:
+    - name: Display database backup info
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "Running local database backup on {{ inventory_hostname }}"
+          - "Databases: {{ backup_databases | default([]) | join(', ') }}"
+          - "========================================"
+      when: backup_databases is defined and backup_databases | length > 0
+
+    - name: Run local database backup script
+      ansible.builtin.command:
+        cmd: "{{ backup_scripts_dir }}/local-db-backup.sh"
+      register: local_db_result
+      changed_when: true
+      when: backup_databases is defined and backup_databases | length > 0
+
+    - name: Display local backup result
+      ansible.builtin.debug:
+        msg: "Local DB backup: {{ 'SUCCESS' if local_db_result.rc == 0 else 'FAILED' }}"
+      when: local_db_result is defined
+
+# -----------------------------------------------------------------------------
+# Krok 2: Backup plików z wszystkich klientów (w tym dumpy DB z node2)
+# -----------------------------------------------------------------------------
+- name: Run File Backup from Backup Server
+  hosts: backup_server
+  become: true
+  become_user: "{{ backup_user }}"
+  gather_facts: true
+  
+  vars:
+    backup_type: "{{ type | default('daily') }}"  # daily, weekly, monthly
+    
+  tasks:
+    - name: Display backup information
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "Starting File Backup (Pull Model)"
+          - "========================================"
+          - "Type: {{ backup_type }}"
+          - "Time: {{ ansible_facts['date_time']['iso8601'] }}"
+          - "Clients: {{ groups['backup_clients'] | join(', ') }}"
+          - "========================================"
+          
+    - name: Run file backup script
+      ansible.builtin.command:
+        cmd: "{{ backup_scripts_dir }}/backup-files.sh {{ backup_type }}"
+      register: file_backup_result
+      changed_when: true
+      
+    - name: Run verification script
+      ansible.builtin.command:
+        cmd: "{{ backup_scripts_dir }}/backup-verify.sh"
+      register: verify_result
+      changed_when: false
+      failed_when: verify_result.rc > 1
+      
+    - name: Display backup results
+      ansible.builtin.debug:
+        msg:
+          - "========================================"
+          - "Backup Completed"
+          - "========================================"
+          - "File Backup: {{ 'SUCCESS' if file_backup_result.rc == 0 else 'FAILED' }}"
+          - "Verification: {{ 'PASSED' if verify_result.rc == 0 else 'WARNINGS' }}"
+          - "========================================"

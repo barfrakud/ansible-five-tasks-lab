@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Node Exporter Firewall Tasks
+# =============================================================================
+
+- name: Install firewalld
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld is running
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Open Node Exporter port in firewall for monitoring server
+  ansible.posix.firewalld:
+    rich_rule: "rule family=ipv4 source address={{ network.monitoring_server }} port port={{ monitoring_ports.node_exporter }} protocol=tcp accept"
+    permanent: true
+    state: enabled
+    immediate: true

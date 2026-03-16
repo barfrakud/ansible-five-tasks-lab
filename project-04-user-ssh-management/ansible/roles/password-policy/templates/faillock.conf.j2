@@ -1,0 +1,31 @@
+# =============================================================================
+# Faillock Configuration - Account Lockout Policy
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# Generated: {{ ansible_date_time.iso8601 }}
+# Host: {{ inventory_hostname }}
+# =============================================================================
+
+# Number of failed login attempts before account is locked
+deny = {{ password_policy.fail_lock.deny | default(5) }}
+
+# Time in seconds after which the account is unlocked (0 = manual unlock required)
+unlock_time = {{ password_policy.fail_lock.unlock_time | default(900) }}
+
+# Time window in seconds for counting failed attempts
+fail_interval = {{ password_policy.fail_lock.fail_interval | default(900) }}
+
+# Directory to store failure records
+dir = /var/run/faillock
+
+# Audit failed login attempts
+audit
+
+# Don't log informational messages
+silent
+
+# Also apply to root account (use with caution)
+# even_deny_root
+
+# Root unlock time (if even_deny_root is enabled)
+# root_unlock_time = 60

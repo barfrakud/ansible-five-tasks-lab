@@ -1,0 +1,26 @@
+---
+# =============================================================================
+# Security Server - Konfiguracja SELinux
+# =============================================================================
+
+- name: Ensure SELinux is in enforcing mode
+  ansible.posix.selinux:
+    policy: "{{ selinux.policy }}"
+    state: "{{ selinux.state }}"
+  register: selinux_result
+
+- name: Reboot if SELinux state changed
+  ansible.builtin.reboot:
+    msg: "Rebooting due to SELinux state change"
+    reboot_timeout: 300
+  when: selinux_result.reboot_required | default(false)
+
+- name: Set SELinux booleans for security services
+  ansible.posix.seboolean:
+    name: "{{ item.name }}"
+    state: "{{ item.state }}"
+    persistent: "{{ item.persistent }}"
+  loop:
+    - name: httpd_can_network_connect
+      state: true
+      persistent: true

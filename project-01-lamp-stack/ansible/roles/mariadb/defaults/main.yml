@@ -1,0 +1,14 @@
+# =============================================================================
+# MariaDB Role - Default Variables
+# =============================================================================
+# These can be overridden in group_vars or host_vars
+# =============================================================================
+---
+mariadb_defaults:
+  bind_address: "127.0.0.1"
+  port: 3306
+  character_set: utf8mb4
+  collation: utf8mb4_unicode_ci
+  innodb_buffer_pool_size: 128M
+  innodb_log_file_size: 32M
+  max_connections: 50

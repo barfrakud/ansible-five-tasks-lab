@@ -1,0 +1,178 @@
+#!/bin/bash
+# =============================================================================
+# Backup Files Script
+# =============================================================================
+# Wykonuje incremental backup plików z serwerów produkcyjnych
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}"
+LOG_DIR="{{ backup_log_dir }}"
+LOG_FILE="${LOG_DIR}/backup-files-$(date +%Y%m%d).log"
+BACKUP_TYPE="${1:-daily}"
+DATE=$(date +%Y%m%d_%H%M%S)
+RETENTION_DAILY={{ backup_retention.daily }}
+RETENTION_WEEKLY={{ backup_retention.weekly }}
+RETENTION_MONTHLY={{ backup_retention.monthly }}
+
+# Serwery do backupu
+declare -A SERVERS=(
+{% for host in groups['backup_clients'] %}
+    ["{{ host }}"]="{{ hostvars[host].ansible_host }}"
+{% endfor %}
+)
+
+# Katalogi do backupu per host
+declare -A BACKUP_PATHS=(
+{% for host in groups['backup_clients'] %}
+    ["{{ host }}"]="{{ hostvars[host].backup_paths | default(['/etc', '/home']) | join(' ') }}"
+{% endfor %}
+)
+
+# Katalogi do wykluczenia
+EXCLUDE_PATTERNS=(
+{% for pattern in backup_exclude_patterns %}
+    "{{ pattern }}"
+{% endfor %}
+)
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+log_error() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $1" | tee -a "$LOG_FILE" >&2
+}
+
+backup_server() {
+    local server_name=$1
+    local server_ip=$2
+    local backup_dir
+    local latest_link
+    local target_dir
+    local server_errors=0
+    
+    case "$BACKUP_TYPE" in
+        daily)
+            target_dir="${BACKUP_ROOT}/daily"
+            ;;
+        weekly)
+            target_dir="${BACKUP_ROOT}/weekly"
+            ;;
+        monthly)
+            target_dir="${BACKUP_ROOT}/monthly"
+            ;;
+        *)
+            target_dir="${BACKUP_ROOT}/daily"
+            ;;
+    esac
+    
+    backup_dir="${target_dir}/${server_name}/${DATE}"
+    latest_link="${target_dir}/${server_name}/latest"
+    
+    log "Starting ${BACKUP_TYPE} backup for ${server_name} (${server_ip})"
+    
+    # Utwórz katalog backupu
+    mkdir -p "$backup_dir"
+    
+    # Budowanie opcji exclude jako tablica
+    local -a exclude_opts=()
+    for pattern in "${EXCLUDE_PATTERNS[@]}"; do
+        exclude_opts+=("--exclude=${pattern}")
+    done
+    
+    # Pobierz ścieżki do backupu dla tego hosta
+    IFS=' ' read -ra paths <<< "${BACKUP_PATHS[$server_name]}"
+    
+    # rsync z hardlinks do poprzedniego backupu (incremental)
+    for path in "${paths[@]}"; do
+        if ssh -o ConnectTimeout=10 "{{ backup_user }}@${server_ip}" "test -d ${path} || test -f ${path}" 2>/dev/null; then
+            log "  Backing up ${path}..."
+            
+            # Utwórz strukturę katalogów
+            mkdir -p "${backup_dir}$(dirname ${path})"
+            
+            if ! rsync -avz --delete \
+                --link-dest="${latest_link}${path}" \
+                "${exclude_opts[@]}" \
+                -e "ssh -o StrictHostKeyChecking=no -o ConnectTimeout=10" \
+                "{{ backup_user }}@${server_ip}:${path}/" \
+                "${backup_dir}${path}/" \
+                >> "$LOG_FILE" 2>&1; then
+                    log_error "Failed to backup ${path} from ${server_name}"
+                    ((server_errors++)) || true
+            fi
+        else
+            log "  Skipping ${path} (not found on ${server_name})"
+        fi
+    done
+    
+    # Aktualizacja linku 'latest'
+    rm -f "$latest_link"
+    ln -s "$backup_dir" "$latest_link"
+    
+    # Zapisz metadane
+    cat > "${backup_dir}/.backup_metadata" << EOF
+backup_date: $(date -Iseconds)
+backup_type: ${BACKUP_TYPE}
+server_name: ${server_name}
+server_ip: ${server_ip}
+backup_paths: ${BACKUP_PATHS[$server_name]}
+EOF
+    
+    log "Backup completed for ${server_name} (errors: ${server_errors})"
+    # Dodaj błędy do globalnego licznika
+    ((TOTAL_ERRORS += server_errors)) || true
+}
+
+cleanup_old_backups() {
+    local retention_days=$1
+    local backup_dir=$2
+    
+    log "Cleaning up old backups in ${backup_dir} (retention: ${retention_days} days)"
+    
+    find "${backup_dir}" -maxdepth 2 -mindepth 2 -type d -mtime +${retention_days} -exec rm -rf {} \; 2>/dev/null || true
+}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+log "=========================================="
+log "Starting ${BACKUP_TYPE} backup job"
+log "=========================================="
+
+# Utwórz katalog logów jeśli nie istnieje
+mkdir -p "$LOG_DIR"
+
+# Backup każdego serwera
+TOTAL_ERRORS=0
+for server_name in "${!SERVERS[@]}"; do
+    backup_server "$server_name" "${SERVERS[$server_name]}"
+done
+
+# Cleanup starych backupów
+case "$BACKUP_TYPE" in
+    daily)
+        cleanup_old_backups $RETENTION_DAILY "${BACKUP_ROOT}/daily"
+        ;;
+    weekly)
+        cleanup_old_backups $((RETENTION_WEEKLY * 7)) "${BACKUP_ROOT}/weekly"
+        ;;
+    monthly)
+        cleanup_old_backups $((RETENTION_MONTHLY * 30)) "${BACKUP_ROOT}/monthly"
+        ;;
+esac
+
+log "=========================================="
+log "Backup job completed (errors: ${TOTAL_ERRORS})"
+log "=========================================="
+
+exit $TOTAL_ERRORS

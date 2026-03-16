@@ -1,0 +1,138 @@
+# =============================================================================
+# SSH Server Configuration - Hardened
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# Generated: {{ ansible_date_time.iso8601 }}
+# Host: {{ inventory_hostname }}
+# =============================================================================
+
+# =============================================================================
+# Network Settings
+# =============================================================================
+Port {{ ssh.port | default(22) }}
+AddressFamily any
+ListenAddress 0.0.0.0
+ListenAddress ::
+
+# =============================================================================
+# Host Keys
+# =============================================================================
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+# =============================================================================
+# Ciphers and Key Exchange (Hardened)
+# =============================================================================
+# Use only strong ciphers
+Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com,aes128-gcm@openssh.com,aes256-ctr,aes192-ctr,aes128-ctr
+
+# Use only strong MACs
+MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com,hmac-sha2-512,hmac-sha2-256
+
+# Use only strong key exchange algorithms
+KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512,diffie-hellman-group-exchange-sha256
+
+# =============================================================================
+# Logging
+# =============================================================================
+SyslogFacility AUTH
+LogLevel VERBOSE
+
+# =============================================================================
+# Authentication
+# =============================================================================
+# Disable root login
+PermitRootLogin no
+
+# Enable public key authentication
+PubkeyAuthentication yes
+
+# Disable password authentication (key-only)
+PasswordAuthentication {{ 'yes' if ssh.allow_password | default(false) else 'no' }}
+
+# Disable empty passwords
+PermitEmptyPasswords no
+
+# Disable keyboard-interactive authentication
+KbdInteractiveAuthentication no
+
+# Disable Kerberos authentication
+KerberosAuthentication no
+
+# Disable GSSAPI authentication
+GSSAPIAuthentication no
+
+# =============================================================================
+# Access Control
+# =============================================================================
+# Allow only specific groups
+AllowGroups {{ ssh.allowed_groups | default(['sysadmins', 'developers']) | join(' ') }}
+
+# Maximum authentication attempts
+MaxAuthTries {{ ssh.max_auth_tries | default(3) }}
+
+# Maximum sessions per connection
+MaxSessions {{ ssh.max_sessions | default(5) }}
+
+# Login grace time (seconds)
+LoginGraceTime {{ ssh.login_grace_time | default(60) }}
+
+# =============================================================================
+# Connection Settings
+# =============================================================================
+# Client keep-alive
+ClientAliveInterval {{ ssh.client_alive_interval | default(300) }}
+ClientAliveCountMax {{ ssh.client_alive_count_max | default(2) }}
+
+# TCP keep-alive
+TCPKeepAlive yes
+
+# =============================================================================
+# Security Features (Disabled for Hardening)
+# =============================================================================
+# Disable X11 forwarding
+X11Forwarding {{ 'yes' if ssh.x11_forwarding | default(false) else 'no' }}
+
+# Disable TCP forwarding
+AllowTcpForwarding {{ 'yes' if ssh.tcp_forwarding | default(false) else 'no' }}
+
+# Disable agent forwarding
+AllowAgentForwarding {{ 'yes' if ssh.agent_forwarding | default(false) else 'no' }}
+
+# Disable tunneling
+PermitTunnel {{ 'yes' if ssh.permit_tunnel | default(false) else 'no' }}
+
+# Disable user environment
+PermitUserEnvironment no
+
+# =============================================================================
+# Banner and MOTD
+# =============================================================================
+Banner /etc/ssh/banner.txt
+PrintMotd yes
+PrintLastLog yes
+
+# =============================================================================
+# Subsystems
+# =============================================================================
+Subsystem sftp /usr/libexec/openssh/sftp-server
+
+# =============================================================================
+# Additional Security
+# =============================================================================
+# Strict mode - check file permissions
+StrictModes yes
+
+# Ignore rhosts
+IgnoreRhosts yes
+
+# Disable host-based authentication
+HostbasedAuthentication no
+
+# Compression disabled for security
+Compression no
+
+# =============================================================================
+# End of Configuration
+# =============================================================================

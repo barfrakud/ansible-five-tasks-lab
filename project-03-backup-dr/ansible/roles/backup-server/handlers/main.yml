@@ -1,0 +1,9 @@
+---
+# =============================================================================
+# Handlers dla roli backup-server
+# =============================================================================
+
+- name: Reload cron
+  ansible.builtin.systemd:
+    name: crond
+    state: reloaded

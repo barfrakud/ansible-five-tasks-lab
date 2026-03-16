@@ -1,0 +1,59 @@
+# =============================================================================
+# /etc/sudoers - Sudo Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# Generated: {{ ansible_date_time.iso8601 }}
+# Host: {{ inventory_hostname }}
+# =============================================================================
+
+# =============================================================================
+# Defaults
+# =============================================================================
+# Reset environment
+Defaults    env_reset
+
+# Secure path
+Defaults    secure_path = /sbin:/bin:/usr/sbin:/usr/bin:/usr/local/sbin:/usr/local/bin
+
+# Require TTY for sudo
+Defaults    requiretty
+
+# Log to file
+Defaults    logfile=/var/log/sudo.log
+
+# Log input/output (audit)
+Defaults    log_input, log_output
+Defaults    iolog_dir=/var/log/sudo-io
+
+# Timeout settings
+Defaults    passwd_timeout=1
+Defaults    timestamp_timeout=5
+
+# Bad password message
+Defaults    badpass_message="Incorrect password. This incident will be reported."
+
+# Insults disabled (professional environment)
+Defaults    !insults
+
+# Mail settings (notify root on sudo failures)
+Defaults    mail_badpass
+Defaults    mailto="root"
+
+# =============================================================================
+# User Privilege Specification
+# =============================================================================
+# Root has full access
+root    ALL=(ALL)       ALL
+
+# =============================================================================
+# Group Privilege Specification
+# =============================================================================
+# Members of wheel group can execute any command (with password)
+%wheel  ALL=(ALL)       ALL
+
+# =============================================================================
+# Include directory for per-user configurations
+# =============================================================================
+# Files in /etc/sudoers.d/ are included
+#includedir /etc/sudoers.d
+@includedir /etc/sudoers.d

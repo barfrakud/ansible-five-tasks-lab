@@ -1,0 +1,3 @@
+# PLACEHOLDER - Replace with actual SSH public key
+# Generate with: ssh-keygen -t ed25519 -C "monitoring_admin@lab.local" -f ~/.ssh/monitoring_admin_key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlaceholderKeyReplaceWithActualMonitoringAdminKey monitoring_admin@lab.local

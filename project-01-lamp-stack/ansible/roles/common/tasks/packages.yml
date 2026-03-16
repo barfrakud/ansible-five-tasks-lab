@@ -1,0 +1,36 @@
+# =============================================================================
+# Common Role - Package Installation
+# =============================================================================
+---
+- name: Update all packages to latest version
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_cache: true
+  when: common_update_all_packages | default(false)
+  tags:
+    - packages
+    - update
+
+- name: Explain skipped full package update
+  ansible.builtin.debug:
+    msg: "Skipping full dnf update in lab mode. Set common_update_all_packages=true to enable it."
+  when: not (common_update_all_packages | default(false))
+  tags:
+    - packages
+    - update
+
+- name: Install EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+  tags:
+    - packages
+    - epel
+
+- name: Install common packages
+  ansible.builtin.dnf:
+    name: "{{ common_packages }}"
+    state: present
+  tags:
+    - packages

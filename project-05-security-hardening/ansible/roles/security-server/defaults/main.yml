@@ -1,0 +1,12 @@
+---
+# =============================================================================
+# Security Server - Domyślne zmienne
+# =============================================================================
+
+security_server_user: security
+security_server_group: security
+
+# Katalogi
+security_base_dir: /opt/security
+security_log_dir: /var/log/security
+security_data_dir: /var/lib/security

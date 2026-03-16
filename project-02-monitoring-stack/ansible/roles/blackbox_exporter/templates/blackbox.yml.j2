@@ -1,0 +1,59 @@
+# =============================================================================
+# Blackbox Exporter Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+modules:
+  # HTTP probe - sprawdza dostępność stron WWW
+  http_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+      valid_status_codes: [200, 301, 302]
+      method: GET
+      follow_redirects: true
+      fail_if_ssl: false
+      fail_if_not_ssl: false
+      preferred_ip_protocol: "ip4"
+
+  # HTTP probe z sprawdzeniem zawartości
+  http_2xx_content:
+    prober: http
+    timeout: 10s
+    http:
+      valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+      valid_status_codes: [200]
+      method: GET
+      follow_redirects: true
+      fail_if_body_not_matches_regexp:
+        - "VirtualHost Active"
+
+  # HTTP POST probe (dla formularzy)
+  http_post_2xx:
+    prober: http
+    timeout: 10s
+    http:
+      method: POST
+      valid_status_codes: [200, 201, 204]
+
+  # TCP probe - sprawdza czy port jest otwarty
+  tcp_connect:
+    prober: tcp
+    timeout: 5s
+
+  # ICMP probe - ping
+  icmp:
+    prober: icmp
+    timeout: 5s
+    icmp:
+      preferred_ip_protocol: "ip4"
+
+  # DNS probe
+  dns_resolve:
+    prober: dns
+    timeout: 5s
+    dns:
+      query_name: "company.lab.local"
+      query_type: "A"

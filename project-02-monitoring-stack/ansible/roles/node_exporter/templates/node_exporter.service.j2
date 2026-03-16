@@ -1,0 +1,42 @@
+# =============================================================================
+# Node Exporter Systemd Service
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[Unit]
+Description=Prometheus Node Exporter
+Documentation=https://prometheus.io/docs/guides/node-exporter/
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ node_exporter.user }}
+Group={{ node_exporter.group }}
+
+ExecStart={{ node_exporter.install_dir }}/node_exporter \
+  --web.listen-address={{ node_exporter.web_listen_address }} \
+  --collector.textfile.directory={{ node_exporter.textfile_dir }} \
+{% for collector in node_exporter.enabled_collectors | default([]) %}
+  --collector.{{ collector }} \
+{% endfor %}
+{% for collector in node_exporter.disabled_collectors | default([]) %}
+  --no-collector.{{ collector }}{% if not loop.last %} \{% endif %}
+
+{% endfor %}
+
+SyslogIdentifier=node_exporter
+Restart=always
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadOnlyPaths=/
+ReadWritePaths={{ node_exporter.textfile_dir }}
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

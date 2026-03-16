@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# Role: password-policy - PAM Configuration Tasks
+# =============================================================================
+# Konfiguracja PAM dla polityki haseł
+# =============================================================================
+
+- name: Ensure required PAM packages are installed
+  ansible.builtin.dnf:
+    name:
+      - pam
+      - libpwquality
+    state: present
+
+- name: Configure password quality requirements (pwquality.conf)
+  ansible.builtin.template:
+    src: pwquality.conf.j2
+    dest: /etc/security/pwquality.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+
+- name: Ensure pam_pwquality is enabled in system-auth
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/system-auth
+    regexp: '^password\s+requisite\s+pam_pwquality.so'
+    line: "password    requisite     pam_pwquality.so try_first_pass local_users_only retry=3 authtok_type="
+    state: present
+    backup: true
+
+- name: Ensure password history is enforced (pam_pwhistory)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/system-auth
+    regexp: '^password\s+required\s+pam_pwhistory.so'
+    line: "password    required      pam_pwhistory.so remember={{ password_policy.remember | default(5) }} use_authtok"
+    insertafter: '^password\s+requisite\s+pam_pwquality.so'
+    state: present

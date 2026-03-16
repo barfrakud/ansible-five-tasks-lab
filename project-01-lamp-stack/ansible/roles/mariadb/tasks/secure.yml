@@ -1,0 +1,72 @@
+# =============================================================================
+# MariaDB Role - Security Tasks (mysql_secure_installation equivalent)
+# =============================================================================
+---
+- name: Set MariaDB root password
+  community.mysql.mysql_user:
+    name: root
+    host_all: true
+    password: "{{ vault_mariadb_root_password }}"
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    state: present
+  tags:
+    - mariadb
+    - security
+
+- name: Create .my.cnf for root user
+  ansible.builtin.template:
+    src: root-my.cnf.j2
+    dest: /root/.my.cnf
+    owner: root
+    group: root
+    mode: '0600'
+  tags:
+    - mariadb
+    - security
+
+- name: Remove anonymous users
+  community.mysql.mysql_user:
+    name: ''
+    host_all: true
+    state: absent
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  tags:
+    - mariadb
+    - security
+
+- name: Remove test database
+  community.mysql.mysql_db:
+    name: test
+    state: absent
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  tags:
+    - mariadb
+    - security
+
+- name: Disallow remote root login
+  community.mysql.mysql_user:
+    name: root
+    host: "{{ item }}"
+    state: absent
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  loop:
+    - "{{ ansible_facts['hostname'] }}"
+    - "{{ ansible_facts['fqdn'] }}"
+    - "127.0.0.1"
+    - "::1"
+  ignore_errors: true
+  tags:
+    - mariadb
+    - security
+
+- name: Ensure root can login from localhost
+  community.mysql.mysql_user:
+    name: root
+    host: localhost
+    password: "{{ vault_mariadb_root_password }}"
+    priv: "*.*:ALL,GRANT"
+    login_unix_socket: /var/lib/mysql/mysql.sock
+    state: present
+  tags:
+    - mariadb
+    - security

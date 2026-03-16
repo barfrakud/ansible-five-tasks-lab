@@ -1,0 +1,39 @@
+# =============================================================================
+# MariaDB Role - Configuration Tasks
+# =============================================================================
+---
+- name: Configure MariaDB server
+  ansible.builtin.template:
+    src: mariadb-server.cnf.j2
+    dest: /etc/my.cnf.d/mariadb-server.cnf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+  notify: Restart MariaDB
+  tags:
+    - mariadb
+    - configure
+
+- name: Configure MariaDB client
+  ansible.builtin.template:
+    src: client.cnf.j2
+    dest: /etc/my.cnf.d/client.cnf
+    owner: root
+    group: root
+    mode: '0644'
+  tags:
+    - mariadb
+    - configure
+
+- name: Ensure slow query log file exists
+  ansible.builtin.file:
+    path: "{{ mariadb.slow_query_log_file }}"
+    state: touch
+    owner: mysql
+    group: mysql
+    mode: '0640'
+  when: mariadb.slow_query_log | default(false)
+  tags:
+    - mariadb
+    - configure

@@ -1,0 +1,98 @@
+# =============================================================================
+# Apache HTTP Server Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+# Server root directory
+ServerRoot "/etc/httpd"
+
+# Listen on port 80
+Listen 80
+
+# Load necessary modules
+Include conf.modules.d/*.conf
+
+# User and group
+User apache
+Group apache
+
+# Server admin email
+ServerAdmin {{ apache.server_admin }}
+
+# Server name
+ServerName {{ apache.server_name }}:80
+
+# Deny access to the entirety of your server's filesystem
+<Directory />
+    AllowOverride none
+    Require all denied
+</Directory>
+
+# Document root
+DocumentRoot "{{ apache.document_root }}"
+
+# Directory permissions for document root
+<Directory "{{ apache.document_root }}">
+    Options Indexes FollowSymLinks
+    AllowOverride All
+    Require all granted
+</Directory>
+
+# DirectoryIndex
+<IfModule dir_module>
+    DirectoryIndex index.html index.php
+</IfModule>
+
+# Prevent access to .htaccess and .htpasswd files
+<Files ".ht*">
+    Require all denied
+</Files>
+
+# Error log
+ErrorLog "logs/error_log"
+
+# Log level
+LogLevel warn
+
+# Log format
+<IfModule log_config_module>
+    LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\"" combined
+    LogFormat "%h %l %u %t \"%r\" %>s %b" common
+
+    <IfModule logio_module>
+      LogFormat "%h %l %u %t \"%r\" %>s %b \"%{Referer}i\" \"%{User-Agent}i\" %I %O" combinedio
+    </IfModule>
+
+    CustomLog "logs/access_log" combined
+</IfModule>
+
+# CGI alias
+<IfModule alias_module>
+    ScriptAlias /cgi-bin/ "/var/www/cgi-bin/"
+</IfModule>
+
+# CGI directory
+<Directory "/var/www/cgi-bin">
+    AllowOverride None
+    Options None
+    Require all granted
+</Directory>
+
+# MIME types
+<IfModule mime_module>
+    TypesConfig /etc/mime.types
+    AddType application/x-compress .Z
+    AddType application/x-gzip .gz .tgz
+    AddType text/html .shtml
+    AddOutputFilter INCLUDES .shtml
+</IfModule>
+
+# Default charset
+AddDefaultCharset UTF-8
+
+# Enable sendfile
+EnableSendfile on
+
+# Include additional configuration files
+IncludeOptional conf.d/*.conf

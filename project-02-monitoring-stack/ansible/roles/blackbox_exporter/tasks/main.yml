@@ -1,0 +1,110 @@
+---
+# =============================================================================
+# Blackbox Exporter - HTTP/HTTPS/TCP/ICMP probing for Prometheus
+# =============================================================================
+# Monitoruje dostępność stron z project-01
+# =============================================================================
+
+# Dodaj wpisy /etc/hosts dla stron z project-01 (brak DNS w lab)
+- name: Add /etc/hosts entries for monitored websites
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ network.web_server }} company.lab.local blog.lab.local shop.lab.local"
+    regexp: ".*lab\\.local.*"
+    state: present
+  when: lamp_integration.enabled | default(false)
+
+- name: Create prometheus system group
+  ansible.builtin.group:
+    name: prometheus
+    system: true
+    state: present
+
+- name: Create prometheus system user
+  ansible.builtin.user:
+    name: prometheus
+    group: prometheus
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+    state: present
+
+- name: Check if Blackbox Exporter is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/blackbox_exporter
+  register: blackbox_exporter_binary
+
+- name: Download Blackbox Exporter
+  ansible.builtin.get_url:
+    url: "https://github.com/prometheus/blackbox_exporter/releases/download/v{{ exporter_versions.blackbox_exporter }}/blackbox_exporter-{{ exporter_versions.blackbox_exporter }}.linux-amd64.tar.gz"
+    dest: /tmp/blackbox_exporter.tar.gz
+    mode: '0644'
+  when: not blackbox_exporter_binary.stat.exists
+
+- name: Extract Blackbox Exporter
+  ansible.builtin.unarchive:
+    src: /tmp/blackbox_exporter.tar.gz
+    dest: /tmp
+    remote_src: true
+  when: not blackbox_exporter_binary.stat.exists
+
+- name: Install Blackbox Exporter binary
+  ansible.builtin.copy:
+    src: "/tmp/blackbox_exporter-{{ exporter_versions.blackbox_exporter }}.linux-amd64/blackbox_exporter"
+    dest: /usr/local/bin/blackbox_exporter
+    owner: root
+    group: root
+    mode: '0755'
+    remote_src: true
+  when: not blackbox_exporter_binary.stat.exists
+  notify: Restart blackbox_exporter
+
+- name: Create Blackbox Exporter config directory
+  ansible.builtin.file:
+    path: /etc/blackbox_exporter
+    state: directory
+    owner: prometheus
+    group: prometheus
+    mode: '0755'
+
+- name: Create Blackbox Exporter configuration
+  ansible.builtin.template:
+    src: blackbox.yml.j2
+    dest: /etc/blackbox_exporter/blackbox.yml
+    owner: prometheus
+    group: prometheus
+    mode: '0644'
+  notify: Restart blackbox_exporter
+
+- name: Create Blackbox Exporter systemd service
+  ansible.builtin.template:
+    src: blackbox_exporter.service.j2
+    dest: /etc/systemd/system/blackbox_exporter.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - Reload systemd
+    - Restart blackbox_exporter
+
+- name: Configure firewall for Blackbox Exporter
+  ansible.posix.firewalld:
+    port: "{{ monitoring_ports.blackbox_exporter }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Start and enable Blackbox Exporter
+  ansible.builtin.systemd:
+    name: blackbox_exporter
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Cleanup downloaded files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/blackbox_exporter.tar.gz
+    - "/tmp/blackbox_exporter-{{ exporter_versions.blackbox_exporter }}.linux-amd64"

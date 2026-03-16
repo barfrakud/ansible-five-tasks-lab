@@ -1,0 +1,16 @@
+---
+# =============================================================================
+# LAMP Monitoring Preparation
+# =============================================================================
+# Przygotowuje serwery z project-01 do monitorowania:
+# - Apache: włącza mod_status
+# - MariaDB: tworzy użytkownika exporter
+# =============================================================================
+
+- name: Include Apache monitoring tasks
+  ansible.builtin.include_tasks: apache.yml
+  when: node_role == 'webserver'
+
+- name: Include MariaDB monitoring tasks
+  ansible.builtin.include_tasks: mariadb.yml
+  when: node_role == 'database'

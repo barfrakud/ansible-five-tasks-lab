@@ -1,0 +1,3 @@
+# PLACEHOLDER - Replace with actual SSH public key
+# Generate with: ssh-keygen -t ed25519 -C "webmaster@lab.local" -f ~/.ssh/webmaster_key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlaceholderKeyReplaceWithActualWebmasterKey webmaster@lab.local

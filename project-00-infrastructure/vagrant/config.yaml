@@ -1,0 +1,115 @@
+# =============================================================================
+# Konfiguracja środowiska Lab - wersja zoptymalizowana
+# =============================================================================
+# Założenia tej wersji:
+# - domyślnie każda maszyna ma własne RAM / vCPU zdefiniowane poniżej
+# - profile zasobów są opcjonalne i działają TYLKO po ustawieniu VAGRANT_PROFILE
+# - porty SSH na hoście są jawne i przewidywalne: 20200, 20201, 20202...
+# - node3 / node4 / node5 są domyślnie wyłączone, aby skrócić `vagrant up`
+# - bridge_interface można ustawić na sztywno, żeby Vagrant nie pytał za każdym razem
+# =============================================================================
+
+settings:
+  box: "almalinux/9"
+  box_version: "9.7.20251119"
+  box_architecture: "amd64"
+  provider: "virtualbox"
+  domain: "lab.local"
+  boot_timeout: 600
+
+  timing:
+    state_dir: ".vagrant/timers"
+
+  network:
+    type: "public_network"
+    subnet: "10.28.0"
+    netmask: "255.255.255.0"
+    gateway: "10.28.0.1"
+    bridge_interface: "Killer E3100G 2.5 Gigabit Ethernet Controller"
+
+  virtualbox:
+    gui: false
+    vram: 16
+
+machines:
+  - name: control
+    hostname: control
+    ip: "10.28.0.200"
+    ssh_host_port: 20200
+    memory: 2048
+    cpus: 1
+    role: control
+    description: "Ansible Control Node - zarządzanie konfiguracją"
+    required_by: "project-00"
+    enabled: true
+
+  - name: node1
+    hostname: node1
+    ip: "10.28.0.201"
+    ssh_host_port: 20201
+    memory: 2048
+    cpus: 1
+    role: managed
+    description: "Web/App Server - Apache, PHP, aplikacje"
+    required_by: "project-01"
+    enabled: true
+
+  - name: node2
+    hostname: node2
+    ip: "10.28.0.202"
+    ssh_host_port: 20202
+    memory: 2048
+    cpus: 1
+    role: managed
+    description: "Database Server - MariaDB"
+    required_by: "project-01"
+    enabled: true
+
+  - name: node3
+    hostname: node3
+    ip: "10.28.0.203"
+    ssh_host_port: 20203
+    memory: 2048
+    cpus: 1
+    role: managed
+    description: "Monitoring Server - Prometheus, Grafana"
+    required_by: "project-02"
+    enabled: false
+
+  - name: node4
+    hostname: node4
+    ip: "10.28.0.204"
+    ssh_host_port: 20204
+    memory: 2048
+    cpus: 1
+    role: managed
+    description: "Backup Server - rsync, backup storage"
+    required_by: "project-03"
+    enabled: false
+
+  - name: node5
+    hostname: node5
+    ip: "10.28.0.205"
+    ssh_host_port: 20205
+    memory: 4096
+    cpus: 2
+    role: managed
+    description: "Security Server - SOC, SIEM (Loki, Wazuh), Compliance Hub"
+    required_by: "project-05"
+    enabled: false
+
+ansible_user:
+  name: ansible
+  password: "ansible"
+  ssh_key: true
+
+profiles:
+  minimal:
+    memory: 2048
+    cpus: 1
+  standard:
+    memory: 3072
+    cpus: 2
+  full:
+    memory: 4096
+    cpus: 2

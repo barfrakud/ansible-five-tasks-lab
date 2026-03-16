@@ -1,0 +1,48 @@
+---
+# =============================================================================
+# Apache mod_status Configuration for Monitoring
+# =============================================================================
+
+- name: Check if Apache is installed
+  ansible.builtin.stat:
+    path: /etc/httpd/conf/httpd.conf
+  register: apache_installed
+
+- name: Configure Apache mod_status
+  when: apache_installed.stat.exists
+  block:
+    - name: Ensure mod_status is loaded
+      ansible.builtin.lineinfile:
+        path: /etc/httpd/conf.modules.d/00-base.conf
+        regexp: '^#?LoadModule status_module'
+        line: 'LoadModule status_module modules/mod_status.so'
+        state: present
+      notify: Restart httpd
+
+    - name: Create server-status configuration
+      ansible.builtin.copy:
+        dest: /etc/httpd/conf.d/server-status.conf
+        content: |
+          # =============================================================================
+          # Apache Server Status for Prometheus Monitoring
+          # =============================================================================
+          # Managed by Ansible (project-03) - Do not edit manually
+          # =============================================================================
+          
+          <Location "/server-status">
+              SetHandler server-status
+              # Allow from localhost only (for apache_exporter)
+              Require local
+          </Location>
+          
+          # Extended status for more detailed metrics
+          ExtendedStatus On
+        owner: root
+        group: root
+        mode: '0644'
+      notify: Restart httpd
+
+- name: Apache not installed warning
+  ansible.builtin.debug:
+    msg: "WARNING: Apache not installed on {{ inventory_hostname }}. Run project-01 first."
+  when: not apache_installed.stat.exists

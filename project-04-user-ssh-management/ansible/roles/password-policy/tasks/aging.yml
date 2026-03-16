@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# Role: password-policy - Password Aging Tasks
+# =============================================================================
+# Konfiguracja wygasania haseł
+# =============================================================================
+
+- name: Configure default password aging in login.defs
+  ansible.builtin.lineinfile:
+    path: /etc/login.defs
+    regexp: "^{{ item.key }}"
+    line: "{{ item.key }}\t{{ item.value }}"
+    state: present
+    backup: true
+  loop:
+    - { key: "PASS_MAX_DAYS", value: "{{ password_policy.max_age | default(90) }}" }
+    - { key: "PASS_MIN_DAYS", value: "{{ password_policy.min_age | default(1) }}" }
+    - { key: "PASS_WARN_AGE", value: "{{ password_policy.warn_age | default(7) }}" }
+    - { key: "PASS_MIN_LEN", value: "{{ password_policy.min_length | default(12) }}" }
+
+- name: Set password aging for existing users
+  ansible.builtin.command:
+    cmd: >
+      chage 
+      --maxdays {{ password_policy.max_age | default(90) }}
+      --mindays {{ password_policy.min_age | default(1) }}
+      --warndays {{ password_policy.warn_age | default(7) }}
+      {{ item.username }}
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+  changed_when: false

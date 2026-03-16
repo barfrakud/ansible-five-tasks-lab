@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Alertmanager Role - Main Tasks
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - alertmanager
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - alertmanager
+    - configure
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - alertmanager
+    - firewall

@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# Role: backup-client - Konfiguracja klienta backupu
+# =============================================================================
+
+- name: Include SSH access configuration
+  ansible.builtin.include_tasks:
+    file: ssh-access.yml
+    apply:
+      tags:
+        - ssh-access
+  tags:
+    - ssh-access
+
+- name: Include hooks configuration
+  ansible.builtin.include_tasks:
+    file: hooks.yml
+    apply:
+      tags:
+        - hooks
+  tags:
+    - hooks
+
+- name: Include package list backup
+  ansible.builtin.include_tasks:
+    file: package-list.yml
+    apply:
+      tags:
+        - package-list
+  tags:
+    - package-list

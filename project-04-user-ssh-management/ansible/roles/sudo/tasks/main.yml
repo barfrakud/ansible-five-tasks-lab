@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# Role: sudo - Main Tasks
+# =============================================================================
+# Punkt wejścia dla roli konfiguracji sudo
+# =============================================================================
+
+- name: Include sudo installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - sudo
+    - install
+
+- name: Include sudo configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - sudo
+    - configure

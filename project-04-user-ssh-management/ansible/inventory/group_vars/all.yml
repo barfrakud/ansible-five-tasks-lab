@@ -1,0 +1,110 @@
+# =============================================================================
+# Group Variables - All Hosts
+# =============================================================================
+# Zmienne wspólne dla wszystkich serwerów
+# =============================================================================
+
+# Domena
+domain_name: lab.local
+
+# Strefa czasowa
+timezone: Europe/Warsaw
+
+# =============================================================================
+# Grupy systemowe
+# =============================================================================
+user_groups:
+  - name: sysadmins
+    gid: 2000
+  - name: webadmins
+    gid: 2001
+  - name: dbadmins
+    gid: 2002
+  - name: monitoring
+    gid: 2003
+  - name: backup_operators
+    gid: 2004
+  - name: content_editors
+    gid: 2005
+
+# =============================================================================
+# Konfiguracja SSH
+# =============================================================================
+ssh:
+  # Czy zezwolić na logowanie hasłem (false = tylko klucze SSH)
+  allow_password: false
+  
+  # Port SSH (domyślnie 22)
+  port: 22
+  
+  # Maksymalna liczba prób logowania
+  max_auth_tries: 3
+  
+  # Maksymalna liczba sesji
+  max_sessions: 5
+  
+  # Czas na logowanie (sekundy)
+  login_grace_time: 60
+  
+  # Keep-alive (sekundy)
+  client_alive_interval: 300
+  client_alive_count_max: 2
+  
+  # Grupy z dostępem SSH
+  allowed_groups:
+    - sysadmins
+    - webadmins
+    - dbadmins
+    - monitoring
+    - backup_operators
+    - content_editors
+  
+  # Wyłączone funkcje (hardening)
+  x11_forwarding: false
+  tcp_forwarding: false
+  agent_forwarding: false
+  permit_tunnel: false
+
+# =============================================================================
+# Polityka haseł (PAM)
+# =============================================================================
+password_policy:
+  # Minimalna długość hasła
+  min_length: 12
+  
+  # Wymagane klasy znaków (cyfry, wielkie litery, małe litery, znaki specjalne)
+  min_class: 3
+  
+  # Maksymalny wiek hasła (dni)
+  max_age: 90
+  
+  # Minimalny wiek hasła (dni)
+  min_age: 1
+  
+  # Ostrzeżenie przed wygaśnięciem (dni)
+  warn_age: 7
+  
+  # Pamiętaj ostatnie N haseł
+  remember: 5
+  
+  # Blokada konta po nieudanych próbach
+  fail_lock:
+    deny: 5
+    unlock_time: 900
+    fail_interval: 900
+
+# =============================================================================
+# Pakiety wspólne
+# =============================================================================
+common_packages:
+  - vim
+  - wget
+  - curl
+  - net-tools
+  - policycoreutils-python-utils
+
+# =============================================================================
+# SELinux
+# =============================================================================
+selinux_state: enforcing
+selinux_policy: targeted

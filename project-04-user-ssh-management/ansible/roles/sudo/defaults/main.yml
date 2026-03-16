@@ -1,0 +1,23 @@
+---
+# =============================================================================
+# Role: sudo - Default Variables
+# =============================================================================
+# Domyślne wartości zmiennych dla roli sudo
+# =============================================================================
+
+# Domyślne ustawienia sudo
+sudo_defaults:
+  # Wymagaj hasła
+  require_password: true
+  
+  # Timeout dla hasła (minuty)
+  timestamp_timeout: 5
+  
+  # Timeout dla wprowadzenia hasła (minuty)
+  passwd_timeout: 1
+  
+  # Logowanie do pliku
+  logfile: /var/log/sudo.log
+  
+  # Katalog na logi I/O
+  iolog_dir: /var/log/sudo-io

@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Role: ssh - Banner Tasks
+# =============================================================================
+# Konfiguracja bannera SSH (ostrzeżenie prawne)
+# =============================================================================
+
+- name: Create SSH banner file
+  ansible.builtin.template:
+    src: banner.txt.j2
+    dest: /etc/ssh/banner.txt
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create MOTD (Message of the Day)
+  ansible.builtin.template:
+    src: motd.j2
+    dest: /etc/motd
+    owner: root
+    group: root
+    mode: '0644'

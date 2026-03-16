@@ -1,0 +1,27 @@
+#!/bin/bash
+# =============================================================================
+# OpenSCAP Weekly Compliance Scan
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+DATE=$(date +%Y-%m-%d)
+RESULTS_DIR="{{ compliance.openscap.results_dir }}"
+DATASTREAM="{{ compliance.openscap.datastream }}"
+
+# CIS Benchmark scan
+/usr/bin/oscap xccdf eval \
+    --profile {{ compliance.openscap.profile_cis }} \
+    --results ${RESULTS_DIR}/cis-results-${DATE}.xml \
+    --report ${RESULTS_DIR}/cis-report-${DATE}.html \
+    ${DATASTREAM} > /dev/null 2>&1
+
+# NIST SP 800-53 scan
+/usr/bin/oscap xccdf eval \
+    --profile {{ compliance.openscap.profile_nist }} \
+    --results ${RESULTS_DIR}/nist-results-${DATE}.xml \
+    --report ${RESULTS_DIR}/nist-report-${DATE}.html \
+    ${DATASTREAM} > /dev/null 2>&1
+
+# Cleanup old reports (keep 30 days)
+find ${RESULTS_DIR} -name "*.html" -mtime +30 -delete
+find ${RESULTS_DIR} -name "*.xml" -mtime +30 -delete

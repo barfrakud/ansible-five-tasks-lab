@@ -1,0 +1,38 @@
+# =============================================================================
+# MariaDB Role - Main Tasks
+# =============================================================================
+---
+- name: Include MariaDB installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - mariadb
+    - install
+
+- name: Include MariaDB configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  when: mariadb_available | default(true)
+  tags:
+    - mariadb
+    - configure
+
+- name: Include MariaDB security tasks
+  ansible.builtin.include_tasks: secure.yml
+  when: mariadb_available | default(true)
+  tags:
+    - mariadb
+    - security
+
+- name: Include database and user creation tasks
+  ansible.builtin.include_tasks: databases.yml
+  when: mariadb_available | default(true)
+  tags:
+    - mariadb
+    - databases
+
+- name: Include firewall configuration tasks
+  ansible.builtin.include_tasks: firewall.yml
+  when: mariadb_available | default(true)
+  tags:
+    - mariadb
+    - firewall
+    - security

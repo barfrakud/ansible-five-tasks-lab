@@ -1,0 +1,57 @@
+---
+# =============================================================================
+# fail2ban - Intrusion Prevention System
+# =============================================================================
+
+- name: Install EPEL repository
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+
+- name: Install fail2ban
+  ansible.builtin.dnf:
+    name: fail2ban
+    state: present
+    enablerepo: epel
+
+- name: Create fail2ban local configuration
+  ansible.builtin.template:
+    src: jail.local.j2
+    dest: /etc/fail2ban/jail.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart fail2ban
+
+- name: Create fail2ban SSH jail configuration
+  ansible.builtin.template:
+    src: sshd.local.j2
+    dest: /etc/fail2ban/jail.d/sshd.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart fail2ban
+
+- name: Ensure fail2ban log directory exists
+  ansible.builtin.file:
+    path: /var/log/fail2ban
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Enable and start fail2ban service
+  ansible.builtin.systemd:
+    name: fail2ban
+    state: started
+    enabled: true
+
+- name: Verify fail2ban is running
+  ansible.builtin.command:
+    cmd: fail2ban-client status
+  register: fail2ban_status
+  changed_when: false
+
+- name: Display fail2ban status
+  ansible.builtin.debug:
+    msg: "{{ fail2ban_status.stdout_lines }}"

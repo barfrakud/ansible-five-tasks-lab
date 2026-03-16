@@ -1,0 +1,67 @@
+---
+# =============================================================================
+# Role: users - User Removal Tasks (Offboarding)
+# =============================================================================
+# Usuwanie kont użytkowników (offboarding)
+# =============================================================================
+
+- name: Ensure backup directory exists
+  ansible.builtin.file:
+    path: /var/backups/users
+    state: directory
+    owner: root
+    group: root
+    mode: '0700'
+  when: removed_users | default([]) | length > 0
+
+- name: Backup home directory before removal
+  ansible.builtin.archive:
+    path: "/home/{{ item.username }}"
+    dest: "/var/backups/users/{{ item.username }}_{{ ansible_date_time.date }}.tar.gz"
+    format: gz
+  loop: "{{ removed_users | default([]) }}"
+  when:
+    - item.state == 'absent'
+    - item.backup_home | default(false)
+  ignore_errors: true
+  register: backup_result
+
+- name: Kill all processes owned by user
+  ansible.builtin.shell: |
+    pkill -u {{ item.username }} || true
+  loop: "{{ removed_users | default([]) }}"
+  when: item.state == 'absent'
+  changed_when: false
+  ignore_errors: true
+
+- name: Remove user accounts
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    state: absent
+    remove: "{{ item.remove_home | default(true) }}"
+    force: true
+  loop: "{{ removed_users | default([]) }}"
+  when: item.state == 'absent'
+
+- name: Remove user's sudoers file
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.username }}"
+    state: absent
+  loop: "{{ removed_users | default([]) }}"
+  when: item.state == 'absent'
+
+- name: Remove user's cron jobs
+  ansible.builtin.file:
+    path: "/var/spool/cron/{{ item.username }}"
+    state: absent
+  loop: "{{ removed_users | default([]) }}"
+  when: item.state == 'absent'
+
+- name: Log user removal for audit
+  ansible.builtin.lineinfile:
+    path: /var/log/user_management.log
+    line: "{{ ansible_date_time.iso8601 }} - User '{{ item.username }}' removed from {{ inventory_hostname }} by Ansible"
+    create: true
+    mode: '0600'
+  loop: "{{ removed_users | default([]) }}"
+  when: item.state == 'absent'

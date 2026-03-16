@@ -1,0 +1,43 @@
+---
+# =============================================================================
+# FAZA 1: Promtail Agents Installation (node1-4)
+# =============================================================================
+# Instalacja Promtail na wszystkich production servers
+# Uruchomienie: ansible-playbook playbooks/10-promtail-agents.yml
+# =============================================================================
+
+- name: Promtail Agents Installation
+  hosts: security_agents
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display installation information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing Promtail Agent
+          ============================================
+          Host: {{ inventory_hostname }}
+          Loki Server: {{ security_server.ip }}:{{ security_server.loki_port }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: promtail
+      tags:
+        - promtail
+
+  post_tasks:
+    - name: Verify Promtail is running
+      ansible.builtin.systemd:
+        name: promtail
+      register: promtail_service
+
+    - name: Display Promtail status
+      ansible.builtin.debug:
+        msg: |
+          Promtail installed on {{ inventory_hostname }}
+          - Status: {{ promtail_service.status.ActiveState }}
+          - Sending logs to: http://{{ security_server.ip }}:{{ security_server.loki_port }}

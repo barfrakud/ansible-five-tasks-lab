@@ -1,0 +1,74 @@
+---
+# =============================================================================
+# OpenSCAP - Compliance Scanning
+# =============================================================================
+
+- name: Get current date for report naming
+  ansible.builtin.set_fact:
+    scan_date: "{{ ansible_date_time.date }}"
+    scan_time: "{{ ansible_date_time.time | replace(':', '') }}"
+
+# -----------------------------------------------------------------------------
+# CIS Benchmark Scan
+# -----------------------------------------------------------------------------
+- name: Run CIS Benchmark scan
+  ansible.builtin.command:
+    cmd: >
+      oscap xccdf eval
+      --profile {{ compliance.openscap.profile_cis }}
+      --results {{ compliance.openscap.results_dir }}/cis-results-{{ scan_date }}.xml
+      --report {{ compliance.openscap.results_dir }}/cis-report-{{ scan_date }}.html
+      {{ compliance.openscap.datastream }}
+  register: oscap_cis_result
+  failed_when: false
+  changed_when: false
+  tags:
+    - cis
+
+- name: Display CIS scan exit code
+  ansible.builtin.debug:
+    msg: "CIS Benchmark scan completed with exit code: {{ oscap_cis_result.rc }} (0=pass, 1=error, 2=some fail)"
+  tags:
+    - cis
+
+# -----------------------------------------------------------------------------
+# NIST SP 800-53 Scan (OSPP profile)
+# -----------------------------------------------------------------------------
+- name: Run NIST SP 800-53 scan
+  ansible.builtin.command:
+    cmd: >
+      oscap xccdf eval
+      --profile {{ compliance.openscap.profile_nist }}
+      --results {{ compliance.openscap.results_dir }}/nist-results-{{ scan_date }}.xml
+      --report {{ compliance.openscap.results_dir }}/nist-report-{{ scan_date }}.html
+      {{ compliance.openscap.datastream }}
+  register: oscap_nist_result
+  failed_when: false
+  changed_when: false
+  tags:
+    - nist
+
+- name: Display NIST scan exit code
+  ansible.builtin.debug:
+    msg: "NIST SP 800-53 scan completed with exit code: {{ oscap_nist_result.rc }}"
+  tags:
+    - nist
+
+# -----------------------------------------------------------------------------
+# Generate scan summary
+# -----------------------------------------------------------------------------
+- name: Generate scan summary
+  ansible.builtin.template:
+    src: scan-summary.txt.j2
+    dest: "{{ compliance.openscap.results_dir }}/scan-summary-{{ scan_date }}.txt"
+    owner: root
+    group: root
+    mode: '0640'
+
+- name: Display scan results location
+  ansible.builtin.debug:
+    msg: |
+      OpenSCAP scan completed on {{ ansible_hostname }}
+      Results available at:
+      - CIS Report: {{ compliance.openscap.results_dir }}/cis-report-{{ scan_date }}.html
+      - NIST Report: {{ compliance.openscap.results_dir }}/nist-report-{{ scan_date }}.html

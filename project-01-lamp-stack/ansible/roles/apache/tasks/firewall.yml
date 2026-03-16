@@ -1,0 +1,18 @@
+# =============================================================================
+# Apache Role - Firewall Configuration Tasks
+# =============================================================================
+---
+- name: Open HTTP and HTTPS ports in firewall
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ apache.firewall_ports }}"
+  when:
+    - firewalld_enabled | default(true)
+    - firewalld_available | default(true)
+  tags:
+    - apache
+    - firewall
+    - security

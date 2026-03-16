@@ -1,0 +1,103 @@
+# =============================================================================
+# Variables for Monitoring Server (Prometheus, Grafana, Alertmanager)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Prometheus Configuration
+# -----------------------------------------------------------------------------
+prometheus:
+  version: "2.47.2"
+  user: prometheus
+  group: prometheus
+  
+  # Katalogi
+  install_dir: /opt/prometheus
+  config_dir: /etc/prometheus
+  data_dir: /var/lib/prometheus
+  
+  # Ustawienia
+  retention_time: "15d"
+  retention_size: "10GB"
+  scrape_interval: "15s"
+  evaluation_interval: "15s"
+  
+  # Web UI
+  web_listen_address: "0.0.0.0:9090"
+  web_external_url: "http://{{ network.monitoring_server }}:9090"
+
+# -----------------------------------------------------------------------------
+# Grafana Configuration
+# -----------------------------------------------------------------------------
+grafana:
+  version: "10.2.2"
+  
+  # Katalogi
+  install_dir: /usr/share/grafana
+  config_dir: /etc/grafana
+  data_dir: /var/lib/grafana
+  log_dir: /var/log/grafana
+  provisioning_dir: /etc/grafana/provisioning
+  
+  # Web UI
+  http_port: 3000
+  domain: "{{ network.monitoring_server }}"
+  root_url: "http://{{ network.monitoring_server }}:3000"
+  
+  # Admin user (hasło w vault)
+  admin_user: admin
+  # admin_password: z vault/secrets.yml
+  
+  # Ustawienia
+  allow_sign_up: false
+  disable_gravatar: true
+
+# -----------------------------------------------------------------------------
+# Alertmanager Configuration
+# -----------------------------------------------------------------------------
+alertmanager:
+  version: "0.26.0"
+  user: alertmanager
+  group: alertmanager
+  
+  # Katalogi
+  install_dir: /opt/alertmanager
+  config_dir: /etc/alertmanager
+  data_dir: /var/lib/alertmanager
+  
+  # Web UI
+  web_listen_address: "0.0.0.0:9093"
+  
+  # Routing
+  group_wait: "30s"
+  group_interval: "5m"
+  repeat_interval: "4h"
+  
+  # Receivers (konfiguracja w vault)
+  # slack_webhook_url: z vault
+  # email_to: z vault
+
+# -----------------------------------------------------------------------------
+# Mailhog Configuration (local mail testing)
+# -----------------------------------------------------------------------------
+mailhog:
+  version: "1.0.1"
+  user: mailhog
+  group: mailhog
+  install_dir: /opt/mailhog
+  data_dir: /var/lib/mailhog
+  smtp_port: 1025
+  http_port: 8025
+
+# -----------------------------------------------------------------------------
+# Firewall ports to open
+# -----------------------------------------------------------------------------
+firewall_services:
+  - http
+  - https
+
+firewall_ports:
+  - "9090/tcp"   # Prometheus
+  - "3000/tcp"   # Grafana
+  - "9093/tcp"   # Alertmanager
+  - "9100/tcp"   # Node Exporter (self-monitoring)
+  - "8025/tcp"   # Mailhog Web UI

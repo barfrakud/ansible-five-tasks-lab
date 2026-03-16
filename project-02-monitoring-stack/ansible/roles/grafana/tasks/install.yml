@@ -1,0 +1,39 @@
+---
+# =============================================================================
+# Grafana Installation Tasks
+# =============================================================================
+
+- name: Add Grafana GPG key
+  ansible.builtin.rpm_key:
+    key: https://rpm.grafana.com/gpg.key
+    state: present
+
+- name: Add Grafana repository
+  ansible.builtin.yum_repository:
+    name: grafana
+    description: Grafana OSS Repository
+    baseurl: https://rpm.grafana.com
+    gpgcheck: true
+    gpgkey: https://rpm.grafana.com/gpg.key
+    enabled: true
+    sslverify: true
+    sslcacert: /etc/pki/tls/certs/ca-bundle.crt
+
+- name: Install Grafana
+  ansible.builtin.dnf:
+    name: "grafana-{{ grafana.version }}"
+    state: present
+  notify: Restart Grafana
+
+- name: Create Grafana directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: '0755'
+  loop:
+    - "{{ grafana.provisioning_dir }}/datasources"
+    - "{{ grafana.provisioning_dir }}/dashboards"
+    - "{{ grafana.provisioning_dir }}/notifiers"
+    - "{{ grafana.data_dir }}/dashboards"

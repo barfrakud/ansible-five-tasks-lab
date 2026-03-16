@@ -1,0 +1,120 @@
+#!/bin/bash
+# =============================================================================
+# Restore Files Script
+# =============================================================================
+# Odtwarza pliki z backupu
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}"
+LOG_DIR="{{ backup_log_dir }}"
+LOG_FILE="${LOG_DIR}/restore-$(date +%Y%m%d_%H%M%S).log"
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+usage() {
+    cat << EOF
+Usage: $0 <server_name> <restore_path> [backup_date]
+
+Arguments:
+  server_name   Name of the server to restore (e.g., node1)
+  restore_path  Path to restore (e.g., /etc or /var/www)
+  backup_date   Optional: specific backup date (default: latest)
+                Format: YYYYMMDD_HHMMSS
+
+Examples:
+  $0 node1 /etc
+  $0 node1 /var/www 20241201_020000
+  $0 node1 / latest
+
+EOF
+    exit 1
+}
+
+list_backups() {
+    local server=$1
+    echo "Available backups for ${server}:"
+    ls -la "${BACKUP_ROOT}/daily/${server}/" 2>/dev/null || echo "No backups found"
+}
+
+# -----------------------------------------------------------------------------
+# Walidacja argumentów
+# -----------------------------------------------------------------------------
+if [ $# -lt 2 ]; then
+    usage
+fi
+
+SERVER_NAME=$1
+RESTORE_PATH=$2
+BACKUP_DATE=${3:-latest}
+
+# Sprawdź czy backup istnieje
+if [ "$BACKUP_DATE" = "latest" ]; then
+    BACKUP_DIR="${BACKUP_ROOT}/daily/${SERVER_NAME}/latest"
+else
+    BACKUP_DIR="${BACKUP_ROOT}/daily/${SERVER_NAME}/${BACKUP_DATE}"
+fi
+
+if [ ! -d "$BACKUP_DIR" ]; then
+    log "ERROR: Backup not found: ${BACKUP_DIR}"
+    list_backups "$SERVER_NAME"
+    exit 1
+fi
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+log "=========================================="
+log "Starting file restore"
+log "=========================================="
+log "Server: ${SERVER_NAME}"
+log "Restore path: ${RESTORE_PATH}"
+log "Backup: ${BACKUP_DIR}"
+log "=========================================="
+
+# Potwierdzenie
+read -p "Are you sure you want to restore ${RESTORE_PATH} from ${BACKUP_DIR}? (yes/no): " confirm
+if [ "$confirm" != "yes" ]; then
+    log "Restore cancelled by user"
+    exit 0
+fi
+
+# Sprawdź czy ścieżka istnieje w backupie
+SOURCE_PATH="${BACKUP_DIR}${RESTORE_PATH}"
+if [ ! -e "$SOURCE_PATH" ]; then
+    log "ERROR: Path not found in backup: ${SOURCE_PATH}"
+    exit 1
+fi
+
+# Utwórz backup przed restore
+PRERESTORE_BACKUP="/tmp/pre-restore-$(date +%Y%m%d_%H%M%S)"
+log "Creating pre-restore backup in ${PRERESTORE_BACKUP}"
+mkdir -p "$PRERESTORE_BACKUP"
+
+# Wyświetl co będzie przywrócone
+log "Files to restore:"
+ls -la "$SOURCE_PATH" | head -20
+
+# Wykonaj restore
+log "Starting restore..."
+rsync -avz --backup --backup-dir="$PRERESTORE_BACKUP" \
+    "$SOURCE_PATH/" "${RESTORE_PATH}/" \
+    >> "$LOG_FILE" 2>&1
+
+log "=========================================="
+log "Restore completed"
+log "=========================================="
+log "Pre-restore backup saved to: ${PRERESTORE_BACKUP}"
+log "Please verify restored files and restart affected services"
+
+exit 0

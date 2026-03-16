@@ -1,0 +1,3 @@
+# PLACEHOLDER - Replace with actual SSH public key
+# Generate with: ssh-keygen -t ed25519 -C "backup_operator@lab.local" -f ~/.ssh/backup_operator_key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPlaceholderKeyReplaceWithActualBackupOperatorKey backup_operator@lab.local

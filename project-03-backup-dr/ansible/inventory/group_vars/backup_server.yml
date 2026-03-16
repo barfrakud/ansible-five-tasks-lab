@@ -1,0 +1,54 @@
+---
+# =============================================================================
+# Zmienne dla Backup Server (node4)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Bazy danych do backupu (z node2)
+# -----------------------------------------------------------------------------
+backup_databases:
+  - blog_db
+  - shop_db
+
+db_backup:
+  host: 10.28.0.202  # node2 - database server
+  port: 3306
+  user: backup_user
+
+# -----------------------------------------------------------------------------
+# Storage
+# -----------------------------------------------------------------------------
+backup_storage:
+  root: /backup
+  daily: /backup/daily
+  weekly: /backup/weekly
+  monthly: /backup/monthly
+  databases: /backup/databases
+  configs: /backup/configs
+  
+# Minimalna wolna przestrzeń (MB) - alert jeśli mniej
+backup_min_free_space_mb: 5120  # 5GB
+
+# -----------------------------------------------------------------------------
+# SSH dla pull backupów
+# -----------------------------------------------------------------------------
+backup_ssh_key_type: ed25519
+backup_ssh_key_path: /home/backup/.ssh/id_ed25519
+
+# -----------------------------------------------------------------------------
+# Weryfikacja backupów
+# -----------------------------------------------------------------------------
+backup_verify:
+  enabled: true
+  max_age_hours: 26       # Alert jeśli backup starszy niż 26h
+  min_size_mb: 10         # Alert jeśli backup mniejszy niż 10MB
+  check_integrity: true   # Sprawdź integralność archiwów
+
+# -----------------------------------------------------------------------------
+# Raportowanie
+# -----------------------------------------------------------------------------
+backup_reporting:
+  daily_report: true
+  report_time: "07:00"
+  include_sizes: true
+  include_durations: true

@@ -1,0 +1,95 @@
+# =============================================================================
+# Kernel Security Parameters
+# Managed by Ansible - Do not edit manually
+# CIS Benchmark & NIST SP 800-53 Compliant
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Network Security - IPv4
+# -----------------------------------------------------------------------------
+
+# Disable IP forwarding (CIS 3.1.1)
+net.ipv4.ip_forward = {{ kernel_hardening.net_ipv4_ip_forward }}
+
+# Disable send redirects (CIS 3.1.2)
+net.ipv4.conf.all.send_redirects = {{ kernel_hardening.net_ipv4_conf_all_send_redirects }}
+net.ipv4.conf.default.send_redirects = {{ kernel_hardening.net_ipv4_conf_default_send_redirects }}
+
+# Disable source routing (CIS 3.2.1)
+net.ipv4.conf.all.accept_source_route = {{ kernel_hardening.net_ipv4_conf_all_accept_source_route }}
+net.ipv4.conf.default.accept_source_route = {{ kernel_hardening.net_ipv4_conf_default_accept_source_route }}
+
+# Disable ICMP redirects (CIS 3.2.2)
+net.ipv4.conf.all.accept_redirects = {{ kernel_hardening.net_ipv4_conf_all_accept_redirects }}
+net.ipv4.conf.default.accept_redirects = {{ kernel_hardening.net_ipv4_conf_default_accept_redirects }}
+
+# Disable secure ICMP redirects (CIS 3.2.3)
+net.ipv4.conf.all.secure_redirects = {{ kernel_hardening.net_ipv4_conf_all_secure_redirects }}
+net.ipv4.conf.default.secure_redirects = {{ kernel_hardening.net_ipv4_conf_default_secure_redirects }}
+
+# Log suspicious packets (CIS 3.2.4)
+net.ipv4.conf.all.log_martians = {{ kernel_hardening.net_ipv4_conf_all_log_martians }}
+net.ipv4.conf.default.log_martians = {{ kernel_hardening.net_ipv4_conf_default_log_martians }}
+
+# Ignore broadcast ICMP requests (CIS 3.2.5)
+net.ipv4.icmp_echo_ignore_broadcasts = {{ kernel_hardening.net_ipv4_icmp_echo_ignore_broadcasts }}
+
+# Ignore bogus ICMP responses (CIS 3.2.6)
+net.ipv4.icmp_ignore_bogus_error_responses = {{ kernel_hardening.net_ipv4_icmp_ignore_bogus_error_responses }}
+
+# Enable reverse path filtering (CIS 3.2.7)
+net.ipv4.conf.all.rp_filter = {{ kernel_hardening.net_ipv4_conf_all_rp_filter }}
+net.ipv4.conf.default.rp_filter = {{ kernel_hardening.net_ipv4_conf_default_rp_filter }}
+
+# Enable TCP SYN cookies (CIS 3.2.8)
+net.ipv4.tcp_syncookies = {{ kernel_hardening.net_ipv4_tcp_syncookies }}
+
+# -----------------------------------------------------------------------------
+# Network Security - IPv6
+# -----------------------------------------------------------------------------
+{% if kernel_hardening.disable_ipv6 %}
+# Disable IPv6 (CIS 3.1.1)
+net.ipv6.conf.all.disable_ipv6 = 1
+net.ipv6.conf.default.disable_ipv6 = 1
+{% else %}
+# IPv6 security settings
+net.ipv6.conf.all.accept_ra = 0
+net.ipv6.conf.default.accept_ra = 0
+net.ipv6.conf.all.accept_redirects = 0
+net.ipv6.conf.default.accept_redirects = 0
+{% endif %}
+
+# -----------------------------------------------------------------------------
+# Kernel Hardening
+# -----------------------------------------------------------------------------
+
+# Enable ASLR (CIS 1.5.3)
+kernel.randomize_va_space = {{ kernel_hardening.kernel_randomize_va_space }}
+
+# Restrict access to kernel logs (CIS 1.5.2)
+kernel.dmesg_restrict = {{ kernel_hardening.kernel_dmesg_restrict }}
+
+# Restrict kernel pointer exposure
+kernel.kptr_restrict = {{ kernel_hardening.kernel_kptr_restrict }}
+
+# Restrict ptrace scope (CIS 1.5.4)
+kernel.yama.ptrace_scope = {{ kernel_hardening.kernel_yama_ptrace_scope }}
+
+# Disable magic SysRq key
+kernel.sysrq = {{ kernel_hardening.kernel_sysrq }}
+
+# Include PID in core dump filename
+kernel.core_uses_pid = {{ kernel_hardening.kernel_core_uses_pid }}
+
+# -----------------------------------------------------------------------------
+# Filesystem Hardening
+# -----------------------------------------------------------------------------
+
+# Disable core dumps for SUID programs (CIS 1.5.1)
+fs.suid_dumpable = {{ kernel_hardening.fs_suid_dumpable }}
+
+# Protect hardlinks (CIS 1.5.1)
+fs.protected_hardlinks = {{ kernel_hardening.fs_protected_hardlinks }}
+
+# Protect symlinks (CIS 1.5.1)
+fs.protected_symlinks = {{ kernel_hardening.fs_protected_symlinks }}

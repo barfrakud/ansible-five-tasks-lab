@@ -1,0 +1,151 @@
+# =============================================================================
+# Promtail Configuration - Log Collector
+# Managed by Ansible - Do not edit manually
+# Host: {{ ansible_hostname }}
+# =============================================================================
+
+server:
+  http_listen_port: {{ promtail.http_listen_port }}
+  grpc_listen_port: 0
+
+positions:
+  filename: {{ promtail.data_dir }}/positions.yaml
+
+clients:
+  - url: http://{{ security_server.ip }}:{{ security_server.loki_port }}/loki/api/v1/push
+
+scrape_configs:
+  # =========================================================================
+  # Security logs - wszystkie hosty
+  # =========================================================================
+  - job_name: security
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: security
+          host: {{ ansible_hostname }}
+          __path__: /var/log/secure
+
+  # =========================================================================
+  # Audit logs - wszystkie hosty
+  # =========================================================================
+  - job_name: audit
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: audit
+          host: {{ ansible_hostname }}
+          __path__: /var/log/audit/audit.log
+
+  # =========================================================================
+  # System messages - wszystkie hosty
+  # =========================================================================
+  - job_name: messages
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: syslog
+          host: {{ ansible_hostname }}
+          __path__: /var/log/messages
+
+  # =========================================================================
+  # fail2ban logs - wszystkie hosty
+  # =========================================================================
+  - job_name: fail2ban
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: fail2ban
+          host: {{ ansible_hostname }}
+          __path__: /var/log/fail2ban.log
+
+{% if 'webservers' in group_names %}
+  # =========================================================================
+  # Apache logs (node1 - webservers)
+  # =========================================================================
+  - job_name: apache_access
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: apache
+          type: access
+          host: {{ ansible_hostname }}
+          __path__: /var/log/httpd/access_log
+
+  - job_name: apache_error
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: apache
+          type: error
+          host: {{ ansible_hostname }}
+          __path__: /var/log/httpd/error_log
+
+  - job_name: apache_vhosts
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: apache
+          type: vhost
+          host: {{ ansible_hostname }}
+          __path__: /var/log/httpd/*-access_log
+{% endif %}
+
+{% if 'dbservers' in group_names %}
+  # =========================================================================
+  # MariaDB logs (node2 - dbservers)
+  # =========================================================================
+  - job_name: mariadb
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: mariadb
+          host: {{ ansible_hostname }}
+          __path__: /var/log/mariadb/*.log
+
+  - job_name: mariadb_slow
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: mariadb
+          type: slow_query
+          host: {{ ansible_hostname }}
+          __path__: /var/log/mariadb/slow-query.log
+{% endif %}
+
+{% if 'monitoring' in group_names %}
+  # =========================================================================
+  # Prometheus logs (node3 - monitoring)
+  # =========================================================================
+  - job_name: prometheus
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: prometheus
+          host: {{ ansible_hostname }}
+          __path__: /var/log/prometheus/*.log
+{% endif %}
+
+{% if 'backup' in group_names %}
+  # =========================================================================
+  # Backup logs (node4 - backup)
+  # =========================================================================
+  - job_name: backup
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: backup
+          host: {{ ansible_hostname }}
+          __path__: /var/log/backup/*.log
+{% endif %}

@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# Zmienne dla Backup Clients (node1, node2, node3)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Konfiguracja klienta backup
+# -----------------------------------------------------------------------------
+backup_client:
+  # Użytkownik z którego backup server pobiera dane
+  remote_user: root
+  
+  # Katalog tymczasowy dla lokalnych operacji
+  temp_dir: /tmp/backup
+  
+  # Czy tworzyć LVM snapshots przed backupem
+  use_lvm_snapshots: false
+  
+  # Rozmiar snapshota LVM (jeśli używany)
+  lvm_snapshot_size: 1G
+
+# -----------------------------------------------------------------------------
+# Pre/Post backup hooks
+# -----------------------------------------------------------------------------
+backup_hooks:
+  # Skrypty uruchamiane przed backupem
+  pre_backup:
+    - /opt/backup/hooks/pre-backup.sh
+    
+  # Skrypty uruchamiane po backupie
+  post_backup:
+    - /opt/backup/hooks/post-backup.sh
+
+# -----------------------------------------------------------------------------
+# Firewall - dozwolone połączenia SSH z backup servera
+# -----------------------------------------------------------------------------
+backup_allowed_sources:
+  - 10.28.0.204  # Backup server (node4)

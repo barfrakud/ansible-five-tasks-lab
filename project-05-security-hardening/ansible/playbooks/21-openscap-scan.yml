@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# FAZA 2: OpenSCAP Compliance Scan (all nodes)
+# =============================================================================
+# Uruchomienie skanów compliance CIS i NIST
+# Uruchomienie: ansible-playbook playbooks/21-openscap-scan.yml
+# =============================================================================
+
+- name: OpenSCAP Compliance Scan
+  hosts: compliance_targets
+  become: true
+  gather_facts: true
+  
+  vars:
+    openscap_run_scan: true
+  
+  pre_tasks:
+    - name: Display scan information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Running OpenSCAP Compliance Scan
+          ============================================
+          Host: {{ inventory_hostname }}
+          Profiles: CIS Benchmark, NIST SP 800-53
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: openscap
+      tags:
+        - openscap
+        - scan
+
+  post_tasks:
+    - name: Display scan completion message
+      ansible.builtin.debug:
+        msg: |
+          OpenSCAP scan completed on {{ inventory_hostname }}
+          Reports available at: {{ compliance.openscap.results_dir }}/

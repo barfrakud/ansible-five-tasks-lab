@@ -1,0 +1,141 @@
+# =============================================================================
+# SSH Server Configuration
+# Managed by Ansible - Do not edit manually
+# CIS Benchmark & NIST SP 800-53 Compliant
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Basic Settings
+# -----------------------------------------------------------------------------
+Port {{ ssh.port }}
+AddressFamily inet
+ListenAddress 0.0.0.0
+
+# Host keys
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+HostKey /etc/ssh/ssh_host_ed25519_key
+
+# -----------------------------------------------------------------------------
+# Authentication (CIS 5.2.x)
+# -----------------------------------------------------------------------------
+
+# Disable root login (CIS 5.2.10)
+PermitRootLogin {{ ssh.permit_root_login }}
+
+# Enable public key authentication (CIS 5.2.6)
+PubkeyAuthentication {{ ssh.pubkey_authentication }}
+
+# Disable password authentication (CIS 5.2.8)
+PasswordAuthentication {{ ssh.password_authentication }}
+
+# Disable empty passwords (CIS 5.2.9)
+PermitEmptyPasswords no
+
+# Disable keyboard-interactive authentication
+KbdInteractiveAuthentication no
+
+# Disable Kerberos authentication
+KerberosAuthentication no
+
+# Disable GSSAPI authentication
+GSSAPIAuthentication no
+
+# Disable host-based authentication (CIS 5.2.7)
+HostbasedAuthentication no
+IgnoreRhosts yes
+
+# -----------------------------------------------------------------------------
+# Access Control (CIS 5.2.x)
+# -----------------------------------------------------------------------------
+
+# Allowed groups (CIS 5.2.4)
+AllowGroups {{ ssh.allow_groups | join(' ') }}
+
+# Maximum authentication attempts (CIS 5.2.5)
+MaxAuthTries {{ ssh.max_auth_tries }}
+
+# Maximum sessions
+MaxSessions {{ ssh.max_sessions }}
+
+# Login grace time (CIS 5.2.16)
+LoginGraceTime {{ ssh.login_grace_time }}
+
+# -----------------------------------------------------------------------------
+# Security Settings
+# -----------------------------------------------------------------------------
+
+# Strict mode for file permissions
+StrictModes yes
+
+# Disable X11 forwarding (CIS 5.2.11)
+X11Forwarding no
+
+# Disable TCP forwarding (CIS 5.2.12)
+AllowTcpForwarding no
+
+# Disable agent forwarding (CIS 5.2.13)
+AllowAgentForwarding no
+
+# Disable tunnel devices
+PermitTunnel no
+
+# Disable user environment (CIS 5.2.14)
+PermitUserEnvironment no
+
+# -----------------------------------------------------------------------------
+# Cryptography (CIS 5.2.x)
+# -----------------------------------------------------------------------------
+
+# Strong ciphers only (CIS 5.2.15)
+Ciphers {{ ssh.ciphers | join(',') }}
+
+# Strong MACs only (CIS 5.2.14)
+MACs {{ ssh.macs | join(',') }}
+
+# Strong key exchange algorithms (CIS 5.2.16)
+KexAlgorithms {{ ssh.kex_algorithms | join(',') }}
+
+# -----------------------------------------------------------------------------
+# Session Settings
+# -----------------------------------------------------------------------------
+
+# Client alive settings (CIS 5.2.17, 5.2.18)
+ClientAliveInterval {{ ssh.client_alive_interval }}
+ClientAliveCountMax {{ ssh.client_alive_count_max }}
+
+# Compression (disable for security)
+Compression no
+
+# TCP keepalive
+TCPKeepAlive yes
+
+# -----------------------------------------------------------------------------
+# Logging (CIS 5.2.3)
+# -----------------------------------------------------------------------------
+
+# Logging level
+LogLevel VERBOSE
+
+# Syslog facility
+SyslogFacility AUTH
+
+# -----------------------------------------------------------------------------
+# Banner (CIS 5.2.19)
+# -----------------------------------------------------------------------------
+
+# Display legal banner before authentication
+Banner /etc/ssh/banner
+
+# Print message of the day
+PrintMotd no
+
+# Print last login
+PrintLastLog yes
+
+# -----------------------------------------------------------------------------
+# Subsystems
+# -----------------------------------------------------------------------------
+
+# SFTP subsystem
+Subsystem sftp /usr/libexec/openssh/sftp-server

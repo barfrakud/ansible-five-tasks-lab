@@ -1,0 +1,32 @@
+# =============================================================================
+# PHP Role - Test Application Deployment Tasks
+# =============================================================================
+---
+# Deploy test pages to each vhost
+- name: Deploy PHP info test page to vhosts
+  ansible.builtin.template:
+    src: info.php.j2
+    dest: "{{ item.document_root }}/info.php"
+    owner: apache
+    group: apache
+    mode: '0644'
+  loop: "{{ apache.vhosts }}"
+  loop_control:
+    label: "{{ item.server_name }}"
+  tags:
+    - php
+    - test-app
+
+- name: Deploy database connection test to vhosts with database
+  ansible.builtin.template:
+    src: db-test.php.j2
+    dest: "{{ item.document_root }}/db-test.php"
+    owner: apache
+    group: apache
+    mode: '0644'
+  loop: "{{ apache.vhosts | selectattr('has_database', 'defined') | selectattr('has_database') | list }}"
+  loop_control:
+    label: "{{ item.server_name }}"
+  tags:
+    - php
+    - test-app

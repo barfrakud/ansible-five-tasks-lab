@@ -1,0 +1,70 @@
+# =============================================================================
+# Variables for Monitored Nodes (Node Exporter)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Node Exporter Configuration
+# -----------------------------------------------------------------------------
+node_exporter:
+  version: "1.7.0"
+  user: node_exporter
+  group: node_exporter
+  
+  # Katalogi
+  install_dir: /opt/node_exporter
+  textfile_dir: /var/lib/node_exporter/textfile_collector
+  
+  # Web
+  web_listen_address: "0.0.0.0:9100"
+  
+  # Collectors - włączone
+  enabled_collectors:
+    - cpu
+    - diskstats
+    - filesystem
+    - loadavg
+    - meminfo
+    - netdev
+    - netstat
+    - stat
+    - time
+    - uname
+    - vmstat
+    - systemd
+    - textfile
+  
+  # Collectors - wyłączone (oszczędność zasobów)
+  disabled_collectors:
+    - arp
+    - bcache
+    - bonding
+    - btrfs
+    - conntrack
+    - dmi
+    - edac
+    - entropy
+    - fibrechannel
+    - hwmon
+    - infiniband
+    - ipvs
+    - mdadm
+    - nfs
+    - nfsd
+    - nvme
+    - powersupplyclass
+    - pressure
+    - rapl
+    - schedstat
+    - sockstat
+    - softnet
+    - tapestats
+    - thermal_zone
+    - udp_queues
+    - xfs
+    - zfs
+
+# -----------------------------------------------------------------------------
+# Firewall ports to open
+# -----------------------------------------------------------------------------
+firewall_ports:
+  - "9100/tcp"   # Node Exporter

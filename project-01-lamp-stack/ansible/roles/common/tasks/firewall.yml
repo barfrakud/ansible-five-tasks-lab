@@ -1,0 +1,60 @@
+# =============================================================================
+# Common Role - Firewalld Configuration
+# =============================================================================
+---
+- name: Ensure firewalld is installed
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+  register: firewalld_package
+  tags:
+    - firewall
+    - security
+
+- name: Gather installed package facts after firewalld task
+  ansible.builtin.package_facts:
+    manager: auto
+  tags:
+    - firewall
+    - security
+
+- name: Set firewalld availability fact
+  ansible.builtin.set_fact:
+    firewalld_available: "{{ 'firewalld' in ansible_facts.packages }}"
+  tags:
+    - firewall
+    - security
+
+- name: Explain firewalld skip in check mode on fresh hosts
+  ansible.builtin.debug:
+    msg: "Skipping firewalld service and rule checks because firewalld is not installed yet in check mode."
+  when:
+    - ansible_check_mode
+    - not firewalld_available
+    - firewalld_package.changed
+  tags:
+    - firewall
+    - security
+
+- name: Ensure firewalld is running and enabled
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+  when:
+    - firewalld_enabled | default(true)
+    - firewalld_available
+  tags:
+    - firewall
+    - security
+
+- name: Set default zone to public
+  ansible.builtin.command:
+    cmd: firewall-cmd --set-default-zone=public
+  changed_when: false
+  when:
+    - firewalld_enabled | default(true)
+    - firewalld_available
+  tags:
+    - firewall
+    - security

@@ -1,0 +1,9 @@
+---
+# =============================================================================
+# Handlers dla roli common
+# =============================================================================
+
+- name: Reload firewalld
+  ansible.builtin.systemd:
+    name: firewalld
+    state: reloaded

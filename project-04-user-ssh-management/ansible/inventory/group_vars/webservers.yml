@@ -1,0 +1,41 @@
+# =============================================================================
+# Group Variables - Web Servers (node1)
+# =============================================================================
+# Zmienne specyficzne dla serwerów webowych
+# Serwer hostuje 3 strony z project-01:
+#   - company.lab.local (strona firmowa)
+#   - blog.lab.local (blog firmowy)
+#   - shop.lab.local (sklep online)
+# =============================================================================
+
+# Dodatkowe grupy dozwolone na web serverach
+additional_ssh_groups:
+  - webadmins
+  - content_editors
+
+# Katalogi stron WWW (z project-01)
+web_directories:
+  - path: /var/www/company
+    site: company.lab.local
+    owner: apache
+    group: webadmins
+    
+  - path: /var/www/blog
+    site: blog.lab.local
+    owner: apache
+    group: webadmins
+    
+  - path: /var/www/shop
+    site: shop.lab.local
+    owner: apache
+    group: webadmins
+
+# Katalogi dla content_editors (tylko treść, nie konfiguracja)
+content_directories:
+  - /var/www/company/content
+  - /var/www/blog/posts
+  - /var/www/shop/products
+
+# Użytkownicy z dostępem do web serverów są definiowani w vars/users.yml
+# poprzez atrybut 'servers' zawierający 'webservers' lub 'all'
+# Dozwoleni użytkownicy: sysadmin, webmaster, content_editor, junior_admin

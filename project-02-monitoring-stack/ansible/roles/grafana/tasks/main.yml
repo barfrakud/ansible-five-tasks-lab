@@ -1,0 +1,28 @@
+---
+# =============================================================================
+# Grafana Role - Main Tasks
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - grafana
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - grafana
+    - configure
+
+- name: Include provisioning tasks
+  ansible.builtin.include_tasks: provisioning.yml
+  tags:
+    - grafana
+    - provisioning
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - grafana
+    - firewall

@@ -1,0 +1,30 @@
+---
+# =============================================================================
+# Role: users - Main Tasks
+# =============================================================================
+# Punkt wejścia dla roli zarządzania użytkownikami
+# =============================================================================
+
+- name: Include group creation tasks
+  ansible.builtin.include_tasks: groups.yml
+  tags:
+    - users
+    - groups
+
+- name: Include user creation tasks
+  ansible.builtin.include_tasks: create.yml
+  tags:
+    - users
+    - create
+
+- name: Include SSH key distribution tasks
+  ansible.builtin.include_tasks: ssh-keys.yml
+  tags:
+    - users
+    - ssh-keys
+
+- name: Include user removal tasks
+  ansible.builtin.include_tasks: remove.yml
+  tags:
+    - users
+    - remove

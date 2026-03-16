@@ -1,0 +1,19 @@
+---
+# =============================================================================
+# Role: sudo - Installation Tasks
+# =============================================================================
+# Instalacja sudo
+# =============================================================================
+
+- name: Ensure sudo is installed
+  ansible.builtin.dnf:
+    name: sudo
+    state: present
+
+- name: Ensure /etc/sudoers.d directory exists
+  ansible.builtin.file:
+    path: /etc/sudoers.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'

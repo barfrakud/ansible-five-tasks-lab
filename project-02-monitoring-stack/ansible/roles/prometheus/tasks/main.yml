@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Prometheus Role - Main Tasks
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - prometheus
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - prometheus
+    - configure
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - prometheus
+    - firewall

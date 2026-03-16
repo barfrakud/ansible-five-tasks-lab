@@ -1,0 +1,45 @@
+---
+# =============================================================================
+# FAZA 3: Firewall Configuration (all nodes)
+# =============================================================================
+# Konfiguracja firewalld per serwer
+# Uruchomienie: ansible-playbook playbooks/32-firewall.yml
+# Lub per node: ansible-playbook playbooks/32-firewall.yml -l node1
+# =============================================================================
+
+- name: Firewall Configuration
+  hosts: all
+  become: true
+  gather_facts: true
+  serial: 1  # Jeden host na raz dla bezpieczeństwa
+  
+  pre_tasks:
+    - name: Display firewall configuration info
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Configuring Firewall
+          ============================================
+          Host: {{ inventory_hostname }}
+          Zone: {{ firewall_zone | default('public') }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: firewalld
+      tags:
+        - firewall
+
+  post_tasks:
+    - name: Display firewall status
+      ansible.builtin.command:
+        cmd: firewall-cmd --state
+      register: fw_state
+      changed_when: false
+
+    - name: Confirm firewall configuration
+      ansible.builtin.debug:
+        msg: |
+          Firewall configured on {{ inventory_hostname }}
+          State: {{ fw_state.stdout }}

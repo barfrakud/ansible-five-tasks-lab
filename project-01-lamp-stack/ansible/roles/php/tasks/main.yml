@@ -1,0 +1,30 @@
+# =============================================================================
+# PHP Role - Main Tasks
+# =============================================================================
+---
+- name: Include PHP installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - php
+    - install
+
+- name: Include PHP configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  when: php_fpm_available | default(true)
+  tags:
+    - php
+    - configure
+
+- name: Include PHP-FPM configuration tasks
+  ansible.builtin.include_tasks: php-fpm.yml
+  when: php_fpm_available | default(true)
+  tags:
+    - php
+    - php-fpm
+
+- name: Include test application deployment tasks
+  ansible.builtin.include_tasks: test-app.yml
+  when: php_fpm_available | default(true)
+  tags:
+    - php
+    - test-app

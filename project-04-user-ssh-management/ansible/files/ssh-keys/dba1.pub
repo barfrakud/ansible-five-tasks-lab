@@ -1,0 +1,3 @@
+# PLACEHOLDER - Replace with actual SSH public key
+# Generate with: ssh-keygen -t ed25519 -C "dba1@company.com" -f ~/.ssh/dba1_key
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAEXAMPLEKEYREPLACEWITHACTUALKEY dba1@company.com

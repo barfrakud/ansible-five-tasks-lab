@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# Loki SIEM - Firewall Configuration
+# =============================================================================
+
+- name: Open Loki port in firewall
+  ansible.posix.firewalld:
+    port: "{{ loki.http_listen_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Add rich rule for Loki (lab network only)
+  ansible.posix.firewalld:
+    rich_rule: 'rule family="ipv4" source address="10.28.0.0/24" port port="{{ loki.http_listen_port }}" protocol="tcp" accept'
+    permanent: true
+    state: enabled
+    immediate: true

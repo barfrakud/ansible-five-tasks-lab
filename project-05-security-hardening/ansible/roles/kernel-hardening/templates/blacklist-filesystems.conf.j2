@@ -1,0 +1,29 @@
+# =============================================================================
+# Blacklist Unnecessary Filesystems
+# Managed by Ansible - Do not edit manually
+# CIS Benchmark 1.1.1.x Compliant
+# =============================================================================
+
+# CIS 1.1.1.1 - Disable cramfs
+install cramfs /bin/true
+
+# CIS 1.1.1.2 - Disable freevxfs
+install freevxfs /bin/true
+
+# CIS 1.1.1.3 - Disable jffs2
+install jffs2 /bin/true
+
+# CIS 1.1.1.4 - Disable hfs
+install hfs /bin/true
+
+# CIS 1.1.1.5 - Disable hfsplus
+install hfsplus /bin/true
+
+# CIS 1.1.1.6 - Disable squashfs (may break snap)
+# install squashfs /bin/true
+
+# CIS 1.1.1.7 - Disable udf
+install udf /bin/true
+
+# Additional uncommon filesystems
+install vfat /bin/true

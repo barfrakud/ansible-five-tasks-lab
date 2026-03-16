@@ -1,0 +1,19 @@
+---
+# =============================================================================
+# Prometheus Role Defaults
+# =============================================================================
+# Te wartości mogą być nadpisane w group_vars/monitoring.yml
+# =============================================================================
+
+prometheus:
+  version: "2.47.2"
+  user: prometheus
+  group: prometheus
+  install_dir: /opt/prometheus
+  config_dir: /etc/prometheus
+  data_dir: /var/lib/prometheus
+  retention_time: "15d"
+  retention_size: "10GB"
+  scrape_interval: "15s"
+  evaluation_interval: "15s"
+  web_listen_address: "0.0.0.0:9090"

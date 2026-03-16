@@ -1,0 +1,63 @@
+---
+# =============================================================================
+# Lynis - Security Audit
+# =============================================================================
+
+- name: Get current date for report naming
+  ansible.builtin.set_fact:
+    audit_date: "{{ ansible_date_time.date }}"
+
+- name: Run Lynis security audit
+  ansible.builtin.command:
+    cmd: >
+      lynis audit system
+      --cronjob
+      --report-file {{ compliance.lynis.report_dir }}/report-{{ audit_date }}.dat
+      --log-file {{ compliance.lynis.log_dir }}/lynis-{{ audit_date }}.log
+  register: lynis_result
+  changed_when: false
+
+- name: Extract hardening index from report
+  ansible.builtin.shell: |
+    grep "hardening_index" {{ compliance.lynis.report_dir }}/report-{{ audit_date }}.dat | cut -d= -f2
+  register: hardening_index
+  changed_when: false
+
+- name: Display hardening index
+  ansible.builtin.debug:
+    msg: "Lynis Hardening Index for {{ ansible_hostname }}: {{ hardening_index.stdout }}/100"
+
+- name: Extract warnings count
+  ansible.builtin.shell: |
+    grep -c "^warning\[\]" {{ compliance.lynis.report_dir }}/report-{{ audit_date }}.dat || echo "0"
+  register: warnings_count
+  changed_when: false
+
+- name: Extract suggestions count
+  ansible.builtin.shell: |
+    grep -c "^suggestion\[\]" {{ compliance.lynis.report_dir }}/report-{{ audit_date }}.dat || echo "0"
+  register: suggestions_count
+  changed_when: false
+
+- name: Display audit summary
+  ansible.builtin.debug:
+    msg: |
+      Lynis Audit Summary for {{ ansible_hostname }}:
+      - Hardening Index: {{ hardening_index.stdout }}/100
+      - Warnings: {{ warnings_count.stdout }}
+      - Suggestions: {{ suggestions_count.stdout }}
+      - Report: {{ compliance.lynis.report_dir }}/report-{{ audit_date }}.dat
+      - Log: {{ compliance.lynis.log_dir }}/lynis-{{ audit_date }}.log
+
+- name: Check if hardening index meets target
+  ansible.builtin.debug:
+    msg: "WARNING: Hardening index ({{ hardening_index.stdout }}) is below target ({{ compliance.targets.lynis_hardening_index }})"
+  when: hardening_index.stdout | int < compliance.targets.lynis_hardening_index
+
+- name: Generate Lynis summary report
+  ansible.builtin.template:
+    src: lynis-summary.txt.j2
+    dest: "{{ compliance.lynis.report_dir }}/summary-{{ audit_date }}.txt"
+    owner: root
+    group: root
+    mode: '0640'

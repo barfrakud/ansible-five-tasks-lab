@@ -1,0 +1,24 @@
+---
+# =============================================================================
+# Konfiguracja firewall
+# =============================================================================
+
+- name: Install firewalld
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld is running
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow SSH from backup server (on clients)
+  ansible.posix.firewalld:
+    rich_rule: "rule family=ipv4 source address={{ item }} service name=ssh accept"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ backup_allowed_sources | default([]) }}"
+  when: backup_role | default('') == 'client'

@@ -1,0 +1,11 @@
+---
+# =============================================================================
+# Promtail - Default variables
+# =============================================================================
+
+promtail:
+  version: "2.9.3"
+  install_dir: /opt/promtail
+  data_dir: /var/lib/promtail
+  config_dir: /etc/promtail
+  http_listen_port: 9080

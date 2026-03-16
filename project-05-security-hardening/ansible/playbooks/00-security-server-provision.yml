@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# FAZA 0: Security Server Provisioning (node5)
+# =============================================================================
+# Podstawowa konfiguracja Security Server
+# Uruchomienie: ansible-playbook playbooks/00-security-server-provision.yml
+# =============================================================================
+
+- name: Security Server - Basic Provisioning
+  hosts: security_server
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Security Server Provisioning
+          ============================================
+          Host: {{ inventory_hostname }}
+          IP: {{ ansible_host }}
+          Role: Security Operations Center
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: security-server
+      tags:
+        - security-server
+
+  post_tasks:
+    - name: Verify Security Server is ready
+      ansible.builtin.debug:
+        msg: |
+          Security Server {{ inventory_hostname }} provisioned successfully!
+          Next steps:
+          - Run 01-loki-install.yml to install Loki SIEM
+          - Run 02-wazuh-manager.yml to install Wazuh Manager

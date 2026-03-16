@@ -1,0 +1,47 @@
+---
+# =============================================================================
+# FAZA 0: Loki SIEM Installation (node5)
+# =============================================================================
+# Instalacja Loki na Security Server
+# Uruchomienie: ansible-playbook playbooks/01-loki-install.yml
+# =============================================================================
+
+- name: Loki SIEM Installation
+  hosts: security_server
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display installation information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing Loki SIEM
+          ============================================
+          Host: {{ inventory_hostname }}
+          Version: {{ loki.version }}
+          Port: {{ loki.http_listen_port }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: loki
+      tags:
+        - loki
+
+  post_tasks:
+    - name: Verify Loki is running
+      ansible.builtin.uri:
+        url: "http://localhost:{{ loki.http_listen_port }}/ready"
+        method: GET
+        status_code: 200
+      register: loki_health
+
+    - name: Display Loki status
+      ansible.builtin.debug:
+        msg: |
+          Loki SIEM installed successfully!
+          - Status: {{ 'Ready' if loki_health.status == 200 else 'Not Ready' }}
+          - URL: http://{{ ansible_host }}:{{ loki.http_listen_port }}
+          - API: http://{{ ansible_host }}:{{ loki.http_listen_port }}/loki/api/v1/push

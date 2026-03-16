@@ -1,0 +1,39 @@
+# =============================================================================
+# Common Role - Timezone Configuration
+# =============================================================================
+---
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+  tags:
+    - timezone
+
+- name: Ensure chrony is installed for NTP
+  ansible.builtin.dnf:
+    name: chrony
+    state: present
+  tags:
+    - timezone
+    - ntp
+
+- name: Configure chrony NTP servers
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+  notify: Restart chronyd
+  tags:
+    - timezone
+    - ntp
+
+- name: Ensure chronyd is running and enabled
+  ansible.builtin.systemd:
+    name: chronyd
+    state: started
+    enabled: true
+  tags:
+    - timezone
+    - ntp

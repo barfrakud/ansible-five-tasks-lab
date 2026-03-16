@@ -1,0 +1,10 @@
+# =============================================================================
+# MySQL Exporter Credentials
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[client]
+user = {{ vault_mysqld_exporter_user | default('exporter') }}
+password = {{ vault_mysqld_exporter_password }}
+host = localhost

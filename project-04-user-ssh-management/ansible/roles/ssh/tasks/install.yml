@@ -1,0 +1,19 @@
+---
+# =============================================================================
+# Role: ssh - Installation Tasks
+# =============================================================================
+# Instalacja i podstawowa konfiguracja OpenSSH
+# =============================================================================
+
+- name: Ensure OpenSSH server is installed
+  ansible.builtin.dnf:
+    name:
+      - openssh-server
+      - openssh-clients
+    state: present
+
+- name: Ensure sshd service is enabled and started
+  ansible.builtin.systemd:
+    name: sshd
+    state: started
+    enabled: true

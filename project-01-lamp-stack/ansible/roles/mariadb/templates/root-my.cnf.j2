@@ -1,0 +1,11 @@
+# =============================================================================
+# MariaDB Root User Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# This file contains sensitive credentials!
+# =============================================================================
+
+[client]
+user = root
+password = {{ vault_mariadb_root_password }}
+socket = /var/lib/mysql/mysql.sock

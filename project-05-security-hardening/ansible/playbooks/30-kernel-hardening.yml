@@ -1,0 +1,43 @@
+---
+# =============================================================================
+# FAZA 3: Kernel Hardening (production nodes)
+# =============================================================================
+# Hardening jądra systemu zgodny z CIS Benchmark
+# Uruchomienie: ansible-playbook playbooks/30-kernel-hardening.yml
+# =============================================================================
+
+- name: Kernel Hardening
+  hosts: hardening_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display hardening information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Applying Kernel Hardening
+          ============================================
+          Host: {{ inventory_hostname }}
+          Changes: sysctl parameters, module blacklisting
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: kernel-hardening
+      tags:
+        - kernel-hardening
+
+  post_tasks:
+    - name: Verify sysctl settings
+      ansible.builtin.command:
+        cmd: sysctl net.ipv4.ip_forward
+      register: sysctl_check
+      changed_when: false
+
+    - name: Display kernel hardening status
+      ansible.builtin.debug:
+        msg: |
+          Kernel hardening applied on {{ inventory_hostname }}
+          IP forwarding: {{ sysctl_check.stdout }}

@@ -1,0 +1,31 @@
+---
+# =============================================================================
+# Tworzenie użytkownika backup w MariaDB
+# =============================================================================
+
+- name: Check if MariaDB is running
+  ansible.builtin.systemd:
+    name: mariadb
+    state: started
+  register: mariadb_status
+  ignore_errors: true
+
+- name: Create backup user in MariaDB
+  community.mysql.mysql_user:
+    name: "{{ db_backup.user }}"
+    host: localhost
+    password: "{{ vault_db_backup_password }}"
+    priv: "*.*:SELECT,LOCK TABLES,SHOW VIEW,EVENT,TRIGGER,RELOAD,PROCESS"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  when: mariadb_status is succeeded
+  no_log: true
+
+- name: Create .my.cnf for backup user
+  ansible.builtin.template:
+    src: my.cnf.j2
+    dest: "/home/{{ backup_user }}/.my.cnf"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0600'
+  when: mariadb_status is succeeded

@@ -1,0 +1,74 @@
+# =============================================================================
+# Global Variables for All Hosts
+# =============================================================================
+
+# Domena
+domain_name: lab.local
+
+# Strefa czasowa
+timezone: Europe/Warsaw
+
+# Pakiety wspólne dla wszystkich serwerów
+common_packages:
+  - vim
+  - wget
+  - curl
+  - net-tools
+  - tar
+  - gzip
+
+# SELinux
+selinux_state: enforcing
+selinux_policy: targeted
+
+# Sieć - adresy IP zgodne z project-00
+network:
+  control_node: 10.28.0.200
+  web_server: 10.28.0.201
+  db_server: 10.28.0.202
+  monitoring_server: 10.28.0.203
+  subnet: "10.28.0.0/24"
+
+# Porty monitoringu
+monitoring_ports:
+  prometheus: 9090
+  grafana: 3000
+  alertmanager: 9093
+  node_exporter: 9100
+  apache_exporter: 9117
+  mysqld_exporter: 9104
+  blackbox_exporter: 9115
+
+# Wersje exporterów
+exporter_versions:
+  node_exporter: "1.7.0"
+  apache_exporter: "1.0.3"
+  mysqld_exporter: "0.15.1"
+  blackbox_exporter: "0.24.0"
+
+# Integracja z project-01 (LAMP Stack)
+# Te wartości są używane gdy project-01 jest wdrożony
+lamp_integration:
+  enabled: true
+  apache_status_url: "http://localhost/server-status?auto"
+  mysql_host: "10.28.0.202"
+  mysql_port: 3306
+  
+  # 3 strony hostowane w project-01
+  websites:
+    - name: company
+      url: "http://company.lab.local"
+      description: "Company corporate website"
+      has_database: false
+      
+    - name: blog
+      url: "http://blog.lab.local"
+      description: "Company blog"
+      has_database: true
+      db_name: blog_db
+      
+    - name: shop
+      url: "http://shop.lab.local"
+      description: "Online shop"
+      has_database: true
+      db_name: shop_db

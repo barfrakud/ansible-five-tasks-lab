@@ -1,0 +1,18 @@
+# =============================================================================
+# MariaDB Role - Firewall Configuration Tasks
+# =============================================================================
+---
+- name: Open MariaDB port in firewall for allowed hosts
+  ansible.posix.firewalld:
+    rich_rule: "rule family=ipv4 source address={{ item }} port port={{ mariadb.port }} protocol=tcp accept"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ allowed_hosts }}"
+  when:
+    - firewalld_enabled | default(true)
+    - firewalld_available | default(true)
+  tags:
+    - mariadb
+    - firewall
+    - security

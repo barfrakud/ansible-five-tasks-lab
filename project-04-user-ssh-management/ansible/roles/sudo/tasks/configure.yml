@@ -1,0 +1,63 @@
+---
+# =============================================================================
+# Role: sudo - Configuration Tasks
+# =============================================================================
+# Konfiguracja uprawnień sudo dla użytkowników
+# =============================================================================
+
+- name: Configure main sudoers file
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: /etc/sudoers
+    owner: root
+    group: root
+    mode: '0440'
+    validate: '/usr/sbin/visudo -cf %s'
+    backup: true
+
+- name: Configure sudo access for users
+  ansible.builtin.template:
+    src: sudoers_user.j2
+    dest: "/etc/sudoers.d/{{ item.username }}"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: '/usr/sbin/visudo -cf %s'
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - item.sudo_commands is defined
+    - item.sudo_commands != ""
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+
+- name: Remove sudo access for users without sudo_commands
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.username }}"
+    state: absent
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - item.sudo_commands is not defined or item.sudo_commands == ""
+
+- name: Configure sudo logging
+  ansible.builtin.lineinfile:
+    path: /etc/sudoers
+    line: "Defaults logfile=/var/log/sudo.log"
+    state: present
+    validate: '/usr/sbin/visudo -cf %s'
+    insertafter: "^Defaults"
+
+- name: Ensure sudo log file exists with correct permissions
+  ansible.builtin.file:
+    path: /var/log/sudo.log
+    state: touch
+    owner: root
+    group: root
+    mode: '0600'
+    modification_time: preserve
+    access_time: preserve

@@ -1,0 +1,68 @@
+# =============================================================================
+# Apache Role - VirtualHost Configuration Tasks
+# =============================================================================
+---
+- name: Create VirtualHost document roots
+  ansible.builtin.file:
+    path: "{{ item.document_root }}"
+    state: directory
+    owner: apache
+    group: apache
+    mode: '0755'
+    setype: httpd_sys_content_t
+  loop: "{{ apache.vhosts }}"
+  tags:
+    - apache
+    - vhosts
+
+- name: Configure VirtualHosts
+  ansible.builtin.template:
+    src: vhost.conf.j2
+    dest: "/etc/httpd/conf.d/{{ item.server_name }}.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ apache.vhosts }}"
+  notify: Restart Apache
+  tags:
+    - apache
+    - vhosts
+
+- name: Create VirtualHost index files
+  ansible.builtin.template:
+    src: vhost_index.html.j2
+    dest: "{{ item.document_root }}/index.html"
+    owner: apache
+    group: apache
+    mode: '0644'
+  loop: "{{ apache.vhosts }}"
+  tags:
+    - apache
+    - vhosts
+
+- name: Create PHP info page for each vhost
+  ansible.builtin.template:
+    src: info.php.j2
+    dest: "{{ item.document_root }}/info.php"
+    owner: apache
+    group: apache
+    mode: '0644'
+  loop: "{{ apache.vhosts }}"
+  tags:
+    - apache
+    - vhosts
+    - php
+
+- name: Create database test page for vhosts with database
+  ansible.builtin.template:
+    src: db-test.php.j2
+    dest: "{{ item.document_root }}/db-test.php"
+    owner: apache
+    group: apache
+    mode: '0644'
+  loop: "{{ apache.vhosts }}"
+  when: item.has_database | default(false)
+  tags:
+    - apache
+    - vhosts
+    - php

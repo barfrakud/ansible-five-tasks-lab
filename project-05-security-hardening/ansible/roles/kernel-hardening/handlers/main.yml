@@ -1,0 +1,9 @@
+---
+# =============================================================================
+# Kernel Hardening - Handlers
+# =============================================================================
+
+- name: Apply sysctl settings
+  ansible.builtin.command:
+    cmd: sysctl --system
+  changed_when: true

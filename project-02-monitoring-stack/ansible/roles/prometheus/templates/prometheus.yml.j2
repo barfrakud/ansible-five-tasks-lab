@@ -1,0 +1,137 @@
+# =============================================================================
+# Prometheus Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+global:
+  scrape_interval: {{ prometheus.scrape_interval }}
+  evaluation_interval: {{ prometheus.evaluation_interval }}
+  
+  # Attach these labels to any time series or alerts when communicating with
+  # external systems (federation, remote storage, Alertmanager).
+  external_labels:
+    monitor: 'lab-monitoring'
+    environment: 'lab'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - localhost:{{ monitoring_ports.alertmanager }}
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - "rules/*.yml"
+
+# Scrape configurations
+scrape_configs:
+  # -------------------------------------------------------------------------
+  # Prometheus self-monitoring
+  # -------------------------------------------------------------------------
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:{{ monitoring_ports.prometheus }}']
+        labels:
+          instance: 'prometheus'
+          role: 'monitoring'
+
+  # -------------------------------------------------------------------------
+  # Node Exporter - System metrics from all nodes
+  # -------------------------------------------------------------------------
+  - job_name: 'node_exporter'
+    static_configs:
+{% for host in groups['nodes'] %}
+      - targets: ['{{ hostvars[host].ansible_host }}:{{ monitoring_ports.node_exporter }}']
+        labels:
+          instance: '{{ host }}'
+          role: '{{ hostvars[host].node_role | default("unknown") }}'
+{% endfor %}
+
+  # -------------------------------------------------------------------------
+  # Alertmanager monitoring
+  # -------------------------------------------------------------------------
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets: ['localhost:{{ monitoring_ports.alertmanager }}']
+        labels:
+          instance: 'alertmanager'
+          role: 'monitoring'
+
+  # -------------------------------------------------------------------------
+  # Grafana monitoring
+  # -------------------------------------------------------------------------
+  - job_name: 'grafana'
+    basic_auth:
+      username: '{{ grafana.admin_user }}'
+      password: '{{ vault_grafana_admin_password }}'
+    static_configs:
+      - targets: ['localhost:{{ monitoring_ports.grafana }}']
+        labels:
+          instance: 'grafana'
+          role: 'monitoring'
+
+  # -------------------------------------------------------------------------
+  # Apache Exporter - Web server metrics (from project-01)
+  # -------------------------------------------------------------------------
+{% if lamp_integration.enabled | default(false) %}
+  - job_name: 'apache'
+    static_configs:
+      - targets: ['{{ network.web_server }}:{{ monitoring_ports.apache_exporter }}']
+        labels:
+          instance: 'node1'
+          role: 'webserver'
+          service: 'apache'
+{% endif %}
+
+  # -------------------------------------------------------------------------
+  # MySQL/MariaDB Exporter - Database metrics (from project-01)
+  # -------------------------------------------------------------------------
+{% if lamp_integration.enabled | default(false) %}
+  - job_name: 'mysql'
+    static_configs:
+      - targets: ['{{ network.db_server }}:{{ monitoring_ports.mysqld_exporter }}']
+        labels:
+          instance: 'node2'
+          role: 'database'
+          service: 'mariadb'
+{% endif %}
+
+  # -------------------------------------------------------------------------
+  # Blackbox Exporter - HTTP probing for 3 websites (from project-01)
+  # -------------------------------------------------------------------------
+{% if lamp_integration.enabled | default(false) %}
+  - job_name: 'blackbox_http'
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+{% for site in lamp_integration.websites %}
+      - targets: ['{{ site.url }}']
+        labels:
+          site: '{{ site.name }}'
+          description: '{{ site.description }}'
+{% if site.has_database | default(false) %}
+          has_database: 'true'
+          database: '{{ site.db_name }}'
+{% else %}
+          has_database: 'false'
+{% endif %}
+{% endfor %}
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:{{ monitoring_ports.blackbox_exporter }}
+
+  # Blackbox Exporter self-monitoring
+  - job_name: 'blackbox_exporter'
+    static_configs:
+      - targets: ['localhost:{{ monitoring_ports.blackbox_exporter }}']
+        labels:
+          instance: 'blackbox'
+          role: 'monitoring'
+{% endif %}

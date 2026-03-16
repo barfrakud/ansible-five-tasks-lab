@@ -1,0 +1,38 @@
+---
+# =============================================================================
+# FAZA 2: Lynis Installation (all nodes)
+# =============================================================================
+# Instalacja Lynis na wszystkich serwerach
+# Uruchomienie: ansible-playbook playbooks/22-lynis-install.yml
+# =============================================================================
+
+- name: Lynis Installation
+  hosts: compliance_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display installation information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing Lynis Security Auditor
+          ============================================
+          Host: {{ inventory_hostname }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: lynis
+      tags:
+        - lynis
+
+  post_tasks:
+    - name: Display Lynis installation status
+      ansible.builtin.debug:
+        msg: |
+          Lynis installed on {{ inventory_hostname }}
+          
+          To run an audit:
+          ansible-playbook playbooks/23-lynis-audit.yml

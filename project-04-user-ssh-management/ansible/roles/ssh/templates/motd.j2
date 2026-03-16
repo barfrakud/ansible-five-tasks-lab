@@ -1,0 +1,20 @@
+
+================================================================================
+  Welcome to {{ inventory_hostname }}.{{ domain_name | default('local') }}
+================================================================================
+
+  System Information:
+  - Hostname:     {{ inventory_hostname }}
+  - OS:           {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+  - Kernel:       {{ ansible_facts['kernel'] }}
+  - Architecture: {{ ansible_facts['architecture'] }}
+
+  Security Notice:
+  - All activities are logged and monitored
+  - Unauthorized access is prohibited
+  - Report any suspicious activity to IT Security
+
+================================================================================
+  Managed by Ansible | Last updated: {{ ansible_date_time.date }}
+================================================================================
+

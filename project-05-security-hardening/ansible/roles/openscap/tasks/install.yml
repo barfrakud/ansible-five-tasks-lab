@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# OpenSCAP - Installation
+# =============================================================================
+
+- name: Install OpenSCAP packages
+  ansible.builtin.dnf:
+    name:
+      - openscap-scanner
+      - scap-security-guide
+      - openscap-utils
+    state: present
+
+- name: Create OpenSCAP results directory
+  ansible.builtin.file:
+    path: "{{ compliance.openscap.results_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Verify SCAP content is available
+  ansible.builtin.stat:
+    path: "{{ compliance.openscap.datastream }}"
+  register: scap_content
+
+- name: Display SCAP content status
+  ansible.builtin.debug:
+    msg: "SCAP Security Guide is {{ 'available' if scap_content.stat.exists else 'NOT available' }}"
+
+- name: List available SCAP profiles
+  ansible.builtin.command:
+    cmd: oscap info {{ compliance.openscap.datastream }}
+  register: oscap_info
+  changed_when: false
+  when: scap_content.stat.exists
+
+- name: Display available profiles
+  ansible.builtin.debug:
+    msg: "{{ oscap_info.stdout_lines | select('search', 'Profile') | list }}"
+  when: scap_content.stat.exists

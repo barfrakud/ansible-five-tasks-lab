@@ -1,0 +1,48 @@
+# =============================================================================
+# Global Variables - All Hosts
+# =============================================================================
+# Variables that apply to all hosts in the inventory
+# =============================================================================
+
+# Domain configuration
+domain_name: lab.local
+
+# Timezone
+timezone: Europe/Warsaw
+
+# Common packages to install on all servers
+common_packages:
+  - vim
+  - wget
+  - curl
+  - net-tools
+  - bind-utils
+  - tar
+  - unzip
+  - policycoreutils-python-utils
+  - python3-libselinux
+
+# Lab default: skip full system upgrade during deployment.
+# It is slow on fresh VMs and increases the risk of interrupted rpm transactions.
+common_update_all_packages: false
+
+# SELinux configuration
+selinux_state: enforcing
+selinux_policy: targeted
+
+# Firewalld
+firewalld_enabled: true
+
+# NTP configuration
+ntp_servers:
+  - 0.pl.pool.ntp.org
+  - 1.pl.pool.ntp.org
+  - 2.pl.pool.ntp.org
+
+# Network configuration
+network:
+  control_server: 10.28.0.200
+  web_server: 10.28.0.201
+  db_server: 10.28.0.202
+  monitoring_server: 10.28.0.203
+  subnet: 10.28.0.0/24

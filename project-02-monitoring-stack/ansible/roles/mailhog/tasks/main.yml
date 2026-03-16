@@ -1,0 +1,25 @@
+---
+# =============================================================================
+# Mailhog Role - Main Tasks
+# =============================================================================
+# Mailhog to lekki serwer SMTP do testowania wysyłania emaili.
+# Przechwytuje wszystkie maile i wyświetla je w Web UI.
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - mailhog
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - mailhog
+    - configure
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - mailhog
+    - firewall

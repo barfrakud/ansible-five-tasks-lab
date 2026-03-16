@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Grafana Firewall Tasks
+# =============================================================================
+
+- name: Install firewalld
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld is running
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Open Grafana port in firewall
+  ansible.posix.firewalld:
+    port: "{{ monitoring_ports.grafana }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true

@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# Wdrożenie skryptów backup
+# =============================================================================
+
+- name: Deploy backup-files.sh script
+  ansible.builtin.template:
+    src: backup-files.sh.j2
+    dest: "{{ backup_scripts_dir }}/backup-files.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Deploy backup-verify.sh script
+  ansible.builtin.template:
+    src: backup-verify.sh.j2
+    dest: "{{ backup_scripts_dir }}/backup-verify.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Deploy backup-report.sh script
+  ansible.builtin.template:
+    src: backup-report.sh.j2
+    dest: "{{ backup_scripts_dir }}/backup-report.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Deploy backup-cleanup.sh script
+  ansible.builtin.template:
+    src: backup-cleanup.sh.j2
+    dest: "{{ backup_scripts_dir }}/backup-cleanup.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Deploy restore-files.sh script
+  ansible.builtin.template:
+    src: restore-files.sh.j2
+    dest: "{{ backup_scripts_dir }}/restore-files.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'
+
+- name: Deploy restore-database.sh script
+  ansible.builtin.template:
+    src: restore-database.sh.j2
+    dest: "{{ backup_scripts_dir }}/restore-database.sh"
+    owner: "{{ backup_user }}"
+    group: "{{ backup_group }}"
+    mode: '0750'

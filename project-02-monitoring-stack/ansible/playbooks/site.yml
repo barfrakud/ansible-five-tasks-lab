@@ -1,0 +1,183 @@
+---
+# =============================================================================
+# Master Playbook - Monitoring Stack Deployment
+# =============================================================================
+# Wdraża kompletny stos monitoringu: Prometheus, Grafana, Alertmanager
+# oraz Node Exporter na wszystkich monitorowanych serwerach.
+#
+# WYMAGANIA: Projekt 01 (LAMP Stack) musi być wdrożony przed tym projektem!
+#
+# Użycie:
+#   ansible-playbook playbooks/site.yml
+#   ansible-playbook playbooks/site.yml --tags "prometheus"
+#   ansible-playbook playbooks/site.yml --limit "monitoring"
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# PLAY 1: Prepare LAMP servers for monitoring (requires project-01)
+# -----------------------------------------------------------------------------
+- name: Prepare LAMP servers for monitoring
+  hosts: nodes
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+  
+  pre_tasks:
+    - name: Display LAMP integration info
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Preparing LAMP Integration for Monitoring
+          Target Host: {{ inventory_hostname }}
+          Role: {{ node_role | default('unknown') }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+  roles:
+    - role: lamp_monitoring_prep
+      tags:
+        - lamp_prep
+        - integration
+      when: lamp_integration.enabled | default(false)
+
+# -----------------------------------------------------------------------------
+# PLAY 2: Deploy Node Exporter on all monitored nodes
+# -----------------------------------------------------------------------------
+- name: Deploy Node Exporter on monitored nodes
+  hosts: nodes
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Deploying Node Exporter
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          Role: {{ node_role | default('unknown') }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+  roles:
+    - role: node_exporter
+      tags:
+        - node_exporter
+        - exporters
+
+# -----------------------------------------------------------------------------
+# PLAY 3: Deploy Apache Exporter on web server (node1)
+# -----------------------------------------------------------------------------
+- name: Deploy Apache Exporter on web server
+  hosts: nodes
+  become: true
+  gather_facts: true
+  
+  roles:
+    - role: apache_exporter
+      tags:
+        - apache_exporter
+        - exporters
+      when: 
+        - node_role == 'webserver'
+        - lamp_integration.enabled | default(false)
+
+# -----------------------------------------------------------------------------
+# PLAY 4: Deploy MySQL Exporter on database server (node2)
+# -----------------------------------------------------------------------------
+- name: Deploy MySQL Exporter on database server
+  hosts: nodes
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+  
+  roles:
+    - role: mysqld_exporter
+      tags:
+        - mysqld_exporter
+        - exporters
+      when: 
+        - node_role == 'database'
+        - lamp_integration.enabled | default(false)
+
+# -----------------------------------------------------------------------------
+# PLAY 2: Deploy Monitoring Server (Prometheus, Grafana, Alertmanager)
+# -----------------------------------------------------------------------------
+- name: Deploy Monitoring Server
+  hosts: monitoring
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Deploying Monitoring Stack
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          Components: Prometheus, Grafana, Alertmanager
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+  roles:
+    - role: mailhog
+      tags:
+        - mailhog
+        - mail
+    
+    - role: blackbox_exporter
+      tags:
+        - blackbox_exporter
+        - exporters
+      when: lamp_integration.enabled | default(false)
+    
+    - role: prometheus
+      tags:
+        - prometheus
+        - monitoring
+    
+    - role: grafana
+      tags:
+        - grafana
+        - monitoring
+    
+    - role: alertmanager
+      tags:
+        - alertmanager
+        - monitoring
+
+  post_tasks:
+    - name: Display access information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          MONITORING STACK DEPLOYED SUCCESSFULLY!
+          ═══════════════════════════════════════════════════════════════
+          
+          Access URLs:
+          • Prometheus:    http://{{ ansible_host }}:{{ monitoring_ports.prometheus }}
+          • Grafana:       http://{{ ansible_host }}:{{ monitoring_ports.grafana }}
+          • Alertmanager:  http://{{ ansible_host }}:{{ monitoring_ports.alertmanager }}
+          • Mailhog:       http://{{ ansible_host }}:{{ mailhog.http_port }}
+          
+          Grafana Credentials:
+          • Username: {{ grafana.admin_user }}
+          • Password: (from vault/secrets.yml)
+          
+          Monitored Websites (from project-01):
+          • 🏢 company.lab.local - Company website
+          • 📝 blog.lab.local    - Blog (blog_db)
+          • 🛒 shop.lab.local    - Shop (shop_db)
+          
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always

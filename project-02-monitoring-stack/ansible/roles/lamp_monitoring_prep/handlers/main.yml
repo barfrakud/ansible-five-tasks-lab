@@ -1,0 +1,9 @@
+---
+# =============================================================================
+# Handlers for LAMP Monitoring Preparation
+# =============================================================================
+
+- name: Restart httpd
+  ansible.builtin.systemd:
+    name: httpd
+    state: restarted

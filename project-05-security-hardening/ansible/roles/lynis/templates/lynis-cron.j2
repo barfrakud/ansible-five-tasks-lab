@@ -1,0 +1,25 @@
+#!/bin/bash
+# =============================================================================
+# Lynis Daily Security Audit
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+DATE=$(date +%Y-%m-%d)
+REPORT_DIR="{{ compliance.lynis.report_dir }}"
+LOG_DIR="{{ compliance.lynis.log_dir }}"
+
+# Run Lynis audit
+/usr/bin/lynis audit system \
+    --cronjob \
+    --report-file ${REPORT_DIR}/report-${DATE}.dat \
+    --log-file ${LOG_DIR}/lynis-${DATE}.log
+
+# Extract hardening index
+HARDENING_INDEX=$(grep "hardening_index" ${REPORT_DIR}/report-${DATE}.dat | cut -d= -f2)
+
+# Log result
+echo "${DATE} - Hardening Index: ${HARDENING_INDEX}" >> ${LOG_DIR}/hardening-history.log
+
+# Cleanup old reports (keep 30 days)
+find ${REPORT_DIR} -name "*.dat" -mtime +30 -delete
+find ${LOG_DIR} -name "lynis-*.log" -mtime +30 -delete

@@ -1,0 +1,106 @@
+# =============================================================================
+# AIDE Configuration
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+# Database locations
+database_in=file:{{ aide.database_path }}
+database_out=file:{{ aide.database_new_path }}
+database_new=file:{{ aide.database_new_path }}
+
+# Logging
+report_url=file:{{ aide.report_path }}
+report_url=stdout
+
+# Gzip database
+gzip_dbout=yes
+
+# -----------------------------------------------------------------------------
+# Rule Definitions
+# -----------------------------------------------------------------------------
+
+# Default rule
+NORMAL = p+i+n+u+g+s+m+c+acl+selinux+xattrs+sha256
+
+# For directories
+DIR = p+i+n+u+g+acl+selinux+xattrs
+
+# For log files (content changes expected)
+LOG = p+u+g+i+n+S+acl+selinux+xattrs
+
+# For binaries
+BIN = p+i+n+u+g+s+m+c+acl+selinux+xattrs+sha256
+
+# For configuration files
+CONF = p+i+n+u+g+s+m+c+acl+selinux+xattrs+sha256
+
+# -----------------------------------------------------------------------------
+# Monitored Paths
+# -----------------------------------------------------------------------------
+
+# System binaries
+/bin BIN
+/sbin BIN
+/usr/bin BIN
+/usr/sbin BIN
+/usr/local/bin BIN
+/usr/local/sbin BIN
+
+# Libraries
+/lib64 BIN
+/usr/lib64 BIN
+
+# Configuration files
+/etc CONF
+
+# Boot files
+/boot BIN
+
+# Kernel modules
+/lib/modules BIN
+
+# -----------------------------------------------------------------------------
+# Excluded Paths
+# -----------------------------------------------------------------------------
+
+# Log files (content changes expected)
+!/var/log
+!/var/spool
+
+# Temporary files
+!/tmp
+!/var/tmp
+!/run
+!/var/run
+
+# Package manager databases
+!/var/lib/rpm
+!/var/lib/dnf
+!/var/cache
+
+# Proc and sys filesystems
+!/proc
+!/sys
+!/dev
+
+# User home directories (too dynamic)
+!/home
+!/root/.bash_history
+!/root/.viminfo
+
+# AIDE own database
+!/var/lib/aide
+
+# Application specific
+!/var/lib/mysql
+!/var/lib/pgsql
+!/var/www
+
+{% if aide_watch_paths is defined %}
+# -----------------------------------------------------------------------------
+# Additional Monitored Paths (host-specific)
+# -----------------------------------------------------------------------------
+{% for path in aide_watch_paths %}
+{{ path }} CONF
+{% endfor %}
+{% endif %}

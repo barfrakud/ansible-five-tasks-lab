@@ -1,0 +1,21 @@
+---
+# =============================================================================
+# Role: users - Default Variables
+# =============================================================================
+# Domyślne wartości zmiennych dla roli users
+# =============================================================================
+
+# Domyślna powłoka dla użytkowników
+default_shell: /bin/bash
+
+# Czy tworzyć katalog domowy
+create_home: true
+
+# Domyślne uprawnienia katalogu domowego
+home_mode: '0700'
+
+# Czy wykonywać backup przed usunięciem użytkownika
+backup_before_remove: true
+
+# Katalog na backupy
+backup_directory: /var/backups/users

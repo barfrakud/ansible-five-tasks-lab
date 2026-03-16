@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# Mailhog Installation Tasks
+# =============================================================================
+
+- name: Create Mailhog system group
+  ansible.builtin.group:
+    name: "{{ mailhog.group }}"
+    system: true
+    state: present
+
+- name: Create Mailhog system user
+  ansible.builtin.user:
+    name: "{{ mailhog.user }}"
+    group: "{{ mailhog.group }}"
+    system: true
+    shell: /sbin/nologin
+    home: "{{ mailhog.data_dir }}"
+    create_home: false
+    state: present
+
+- name: Create Mailhog directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ mailhog.user }}"
+    group: "{{ mailhog.group }}"
+    mode: '0755'
+  loop:
+    - "{{ mailhog.install_dir }}"
+    - "{{ mailhog.data_dir }}"
+
+- name: Check if Mailhog is already installed
+  ansible.builtin.stat:
+    path: "{{ mailhog.install_dir }}/mailhog"
+  register: mailhog_binary
+
+- name: Download Mailhog binary
+  ansible.builtin.get_url:
+    url: "https://github.com/mailhog/MailHog/releases/download/v{{ mailhog.version }}/MailHog_linux_amd64"
+    dest: "{{ mailhog.install_dir }}/mailhog"
+    owner: "{{ mailhog.user }}"
+    group: "{{ mailhog.group }}"
+    mode: '0755'
+  when: not mailhog_binary.stat.exists
+  notify: Restart Mailhog
+
+- name: Create symlink for Mailhog binary
+  ansible.builtin.file:
+    src: "{{ mailhog.install_dir }}/mailhog"
+    dest: "/usr/local/bin/mailhog"
+    state: link

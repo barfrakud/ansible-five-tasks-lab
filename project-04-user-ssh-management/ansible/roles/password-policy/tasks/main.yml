@@ -1,0 +1,24 @@
+---
+# =============================================================================
+# Role: password-policy - Main Tasks
+# =============================================================================
+# Punkt wejścia dla roli polityki haseł
+# =============================================================================
+
+- name: Include PAM configuration tasks
+  ansible.builtin.include_tasks: pam.yml
+  tags:
+    - password-policy
+    - pam
+
+- name: Include password aging tasks
+  ansible.builtin.include_tasks: aging.yml
+  tags:
+    - password-policy
+    - aging
+
+- name: Include account lockout tasks
+  ansible.builtin.include_tasks: lockout.yml
+  tags:
+    - password-policy
+    - lockout

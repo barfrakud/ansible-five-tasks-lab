@@ -1,0 +1,15 @@
+---
+# =============================================================================
+# Grafana Role Defaults
+# =============================================================================
+
+grafana:
+  version: "10.2.2"
+  config_dir: /etc/grafana
+  data_dir: /var/lib/grafana
+  log_dir: /var/log/grafana
+  provisioning_dir: /etc/grafana/provisioning
+  http_port: 3000
+  admin_user: admin
+  allow_sign_up: false
+  disable_gravatar: true

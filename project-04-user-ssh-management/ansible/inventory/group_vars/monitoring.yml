@@ -1,0 +1,38 @@
+# =============================================================================
+# Group Variables - Monitoring Servers (node3)
+# =============================================================================
+# Zmienne specyficzne dla serwerów monitoringu
+# Serwer hostuje stack monitoringu z project-03:
+#   - Prometheus (metryki)
+#   - Grafana (dashboardy)
+#   - Alertmanager (alerty)
+# =============================================================================
+
+# Dodatkowe grupy dozwolone na monitoring serverach
+additional_ssh_groups:
+  - monitoring
+
+# Usługi monitoringu na tym serwerze (z project-03)
+monitoring_services:
+  - name: prometheus
+    port: 9090
+    config_dir: /opt/prometheus
+    
+  - name: grafana
+    port: 3000
+    config_dir: /etc/grafana
+    data_dir: /var/lib/grafana
+    
+  - name: alertmanager
+    port: 9093
+    config_dir: /opt/alertmanager
+
+# Monitorowane strony (z project-01)
+monitored_websites:
+  - company.lab.local
+  - blog.lab.local
+  - shop.lab.local
+
+# Użytkownicy z dostępem do monitoring serverów są definiowani w vars/users.yml
+# poprzez atrybut 'servers' zawierający 'monitoring' lub 'all'
+# Dozwoleni użytkownicy: sysadmin, monitoring_admin, junior_admin

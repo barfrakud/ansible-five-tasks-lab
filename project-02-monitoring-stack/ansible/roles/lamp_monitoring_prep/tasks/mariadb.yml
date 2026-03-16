@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# MariaDB Exporter User Configuration
+# =============================================================================
+
+- name: Check if MariaDB is installed
+  ansible.builtin.stat:
+    path: /var/lib/mysql
+  register: mariadb_installed
+
+- name: Configure MariaDB exporter user
+  when: mariadb_installed.stat.exists
+  block:
+    - name: Install PyMySQL for Ansible mysql modules
+      ansible.builtin.dnf:
+        name: python3-PyMySQL
+        state: present
+
+    - name: Create MySQL exporter user
+      community.mysql.mysql_user:
+        name: "{{ vault_mysqld_exporter_user | default('exporter') }}"
+        password: "{{ vault_mysqld_exporter_password }}"
+        host: 'localhost'
+        priv: '*.*:PROCESS,REPLICATION CLIENT,SELECT'
+        state: present
+        login_unix_socket: /var/lib/mysql/mysql.sock
+      no_log: true
+
+- name: MariaDB not installed warning
+  ansible.builtin.debug:
+    msg: "WARNING: MariaDB not installed on {{ inventory_hostname }}. Run project-01 first."
+  when: not mariadb_installed.stat.exists

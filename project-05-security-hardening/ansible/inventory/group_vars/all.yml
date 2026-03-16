@@ -1,0 +1,242 @@
+# =============================================================================
+# Globalne zmienne bezpieczeństwa dla wszystkich hostów
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Domena i sieć
+# -----------------------------------------------------------------------------
+domain_name: lab.local
+network_subnet: "10.28.0.0/24"
+
+# -----------------------------------------------------------------------------
+# Security Server (node5)
+# -----------------------------------------------------------------------------
+security_server:
+  ip: "10.28.0.205"
+  hostname: "security.lab.local"
+  
+  # Loki SIEM
+  loki_port: 3100
+  loki_retention_days: 30
+  
+  # Wazuh Manager
+  wazuh_manager_port: 1514
+  wazuh_registration_port: 1515
+  wazuh_api_port: 55000
+  
+  # Grafana Security
+  grafana_port: 3000
+  
+  # Alertmanager
+  alertmanager_port: 9093
+
+# -----------------------------------------------------------------------------
+# Monitoring Server (node3 - z project-03)
+# -----------------------------------------------------------------------------
+monitoring_server:
+  ip: "10.28.0.203"
+  prometheus_port: 9090
+  grafana_port: 3000
+
+# -----------------------------------------------------------------------------
+# SELinux Configuration
+# -----------------------------------------------------------------------------
+selinux:
+  state: enforcing
+  policy: targeted
+
+# -----------------------------------------------------------------------------
+# Firewall - domyślne ustawienia
+# -----------------------------------------------------------------------------
+firewall:
+  default_zone: public
+  log_denied: all
+
+# -----------------------------------------------------------------------------
+# SSH Hardening
+# -----------------------------------------------------------------------------
+ssh:
+  port: 22
+  permit_root_login: "no"
+  password_authentication: "no"
+  pubkey_authentication: "yes"
+  max_auth_tries: 3
+  max_sessions: 10
+  login_grace_time: 60
+  client_alive_interval: 300
+  client_alive_count_max: 3
+  allow_groups:
+    - wheel
+    - sysadmins
+    - ansible
+  
+  # Silne algorytmy kryptograficzne
+  ciphers:
+    - chacha20-poly1305@openssh.com
+    - aes256-gcm@openssh.com
+    - aes128-gcm@openssh.com
+    - aes256-ctr
+    - aes192-ctr
+    - aes128-ctr
+  macs:
+    - hmac-sha2-512-etm@openssh.com
+    - hmac-sha2-256-etm@openssh.com
+    - hmac-sha2-512
+    - hmac-sha2-256
+  kex_algorithms:
+    - curve25519-sha256
+    - curve25519-sha256@libssh.org
+    - diffie-hellman-group16-sha512
+    - diffie-hellman-group18-sha512
+
+# -----------------------------------------------------------------------------
+# Password Policy (PAM)
+# -----------------------------------------------------------------------------
+password_policy:
+  # pwquality
+  min_length: 14
+  min_class: 4
+  dcredit: -1
+  ucredit: -1
+  lcredit: -1
+  ocredit: -1
+  max_repeat: 3
+  max_class_repeat: 4
+  retry: 3
+  
+  # faillock
+  deny: 5
+  unlock_time: 900
+  fail_interval: 900
+  
+  # login.defs
+  pass_max_days: 90
+  pass_min_days: 1
+  pass_warn_age: 7
+
+# -----------------------------------------------------------------------------
+# Kernel Hardening (sysctl)
+# -----------------------------------------------------------------------------
+kernel_hardening:
+  # Network security
+  net_ipv4_ip_forward: 0
+  net_ipv4_conf_all_send_redirects: 0
+  net_ipv4_conf_default_send_redirects: 0
+  net_ipv4_conf_all_accept_source_route: 0
+  net_ipv4_conf_default_accept_source_route: 0
+  net_ipv4_conf_all_accept_redirects: 0
+  net_ipv4_conf_default_accept_redirects: 0
+  net_ipv4_conf_all_secure_redirects: 0
+  net_ipv4_conf_default_secure_redirects: 0
+  net_ipv4_conf_all_log_martians: 1
+  net_ipv4_conf_default_log_martians: 1
+  net_ipv4_icmp_echo_ignore_broadcasts: 1
+  net_ipv4_icmp_ignore_bogus_error_responses: 1
+  net_ipv4_conf_all_rp_filter: 1
+  net_ipv4_conf_default_rp_filter: 1
+  net_ipv4_tcp_syncookies: 1
+  
+  # IPv6 (disable)
+  disable_ipv6: true
+  
+  # Kernel hardening
+  kernel_randomize_va_space: 2
+  kernel_dmesg_restrict: 1
+  kernel_kptr_restrict: 2
+  kernel_yama_ptrace_scope: 1
+  kernel_sysrq: 0
+  kernel_core_uses_pid: 1
+  
+  # Filesystem hardening
+  fs_suid_dumpable: 0
+  fs_protected_hardlinks: 1
+  fs_protected_symlinks: 1
+
+# -----------------------------------------------------------------------------
+# Auditd Configuration
+# -----------------------------------------------------------------------------
+auditd:
+  max_log_file: 50
+  num_logs: 5
+  max_log_file_action: rotate
+  space_left: 75
+  space_left_action: email
+  admin_space_left: 50
+  admin_space_left_action: halt
+  disk_full_action: halt
+  disk_error_action: halt
+
+# -----------------------------------------------------------------------------
+# AIDE (File Integrity Monitoring)
+# -----------------------------------------------------------------------------
+aide:
+  database_path: /var/lib/aide/aide.db.gz
+  database_new_path: /var/lib/aide/aide.db.new.gz
+  log_path: /var/log/aide/aide.log
+  report_path: /var/log/aide/aide-report.txt
+
+# -----------------------------------------------------------------------------
+# fail2ban Configuration
+# -----------------------------------------------------------------------------
+fail2ban:
+  bantime: 3600
+  findtime: 600
+  maxretry: 5
+  ignoreip:
+    - 127.0.0.1/8
+    - 10.28.0.0/24
+
+# -----------------------------------------------------------------------------
+# Compliance Scanning
+# -----------------------------------------------------------------------------
+compliance:
+  # OpenSCAP
+  openscap:
+    profile_cis: "xccdf_org.ssgproject.content_profile_cis"
+    profile_nist: "xccdf_org.ssgproject.content_profile_ospp"
+    profile_stig: "xccdf_org.ssgproject.content_profile_stig"
+    datastream: "/usr/share/xml/scap/ssg/content/ssg-rhel9-ds.xml"
+    results_dir: "/var/log/oscap"
+    
+  # Lynis
+  lynis:
+    log_dir: "/var/log/lynis"
+    report_dir: "/var/log/lynis"
+    
+  # Cele compliance
+  targets:
+    cis_score: 90
+    nist_score: 85
+    lynis_hardening_index: 75
+
+# -----------------------------------------------------------------------------
+# Wspólne pakiety bezpieczeństwa
+# -----------------------------------------------------------------------------
+security_packages:
+  - policycoreutils-python-utils
+  - setools-console
+  - setroubleshoot-server
+  - audit
+  - aide
+  - fail2ban
+  - openscap-scanner
+  - scap-security-guide
+  - openscap-utils
+
+# -----------------------------------------------------------------------------
+# Legal Banner
+# -----------------------------------------------------------------------------
+legal_banner: |
+  **************************************************************************
+  *                                                                        *
+  *  AUTHORIZED ACCESS ONLY                                                *
+  *                                                                        *
+  *  This system is for authorized users only. All activities on this      *
+  *  system are monitored and recorded. Unauthorized access or use of      *
+  *  this system is prohibited and may result in criminal prosecution.     *
+  *                                                                        *
+  *  By accessing this system, you consent to monitoring and recording     *
+  *  of all activities. If you are not an authorized user, disconnect      *
+  *  immediately.                                                          *
+  *                                                                        *
+  **************************************************************************

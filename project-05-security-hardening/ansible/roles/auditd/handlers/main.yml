@@ -1,0 +1,11 @@
+---
+# =============================================================================
+# Auditd - Handlers
+# =============================================================================
+
+- name: Restart auditd
+  ansible.builtin.service:
+    name: auditd
+    state: restarted
+  # Note: Using service module instead of systemd because auditd
+  # requires special handling (cannot be restarted via systemctl)

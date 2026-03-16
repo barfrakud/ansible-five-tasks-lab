@@ -1,0 +1,56 @@
+---
+# =============================================================================
+# Role: users - SSH Key Distribution Tasks
+# =============================================================================
+# Dystrybucja kluczy publicznych SSH do użytkowników
+# =============================================================================
+
+- name: Add SSH authorized keys
+  ansible.posix.authorized_key:
+    user: "{{ item.username }}"
+    key: "{{ lookup('file', 'files/ssh-keys/' + item.ssh_key_file) }}"
+    state: present
+    exclusive: true
+    manage_dir: false
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - item.ssh_key_file is defined
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+
+- name: Set correct permissions on authorized_keys
+  ansible.builtin.file:
+    path: "/home/{{ item.username }}/.ssh/authorized_keys"
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: '0600'
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - item.ssh_key_file is defined
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+
+- name: Restore SELinux context on .ssh directories
+  ansible.builtin.command:
+    cmd: "restorecon -Rv /home/{{ item.username }}/.ssh"
+  loop: "{{ users }}"
+  when:
+    - item.state == 'present'
+    - ansible_facts['selinux']['status'] == 'enabled'
+    - >-
+      'all' in item.servers or
+      (inventory_hostname in groups['webservers'] | default([]) and 'webservers' in item.servers) or
+      (inventory_hostname in groups['dbservers'] | default([]) and 'dbservers' in item.servers) or
+      (inventory_hostname in groups['monitoring'] | default([]) and 'monitoring' in item.servers) or
+      (inventory_hostname in groups['backup'] | default([]) and 'backup' in item.servers)
+  changed_when: false

@@ -1,0 +1,14 @@
+---
+# =============================================================================
+# Grafana Handlers
+# =============================================================================
+
+- name: Restart Grafana
+  ansible.builtin.systemd:
+    name: grafana-server
+    state: restarted
+
+- name: Reload Grafana
+  ansible.builtin.systemd:
+    name: grafana-server
+    state: reloaded

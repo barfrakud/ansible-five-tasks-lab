@@ -1,0 +1,151 @@
+#!/bin/bash
+# =============================================================================
+# Backup Verification Script
+# =============================================================================
+# Weryfikuje integralność i aktualność backupów
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}"
+LOG_DIR="{{ backup_log_dir }}"
+REPORT_FILE="${LOG_DIR}/backup-report-$(date +%Y%m%d).txt"
+ALERT_EMAIL="{{ backup_alert_email }}"
+MAX_AGE_HOURS={{ backup_verify.max_age_hours }}
+errors=0
+warnings=0
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+check_backup_age() {
+    local path=$1
+    local max_age_hours=$2
+    local name=$3
+    
+    if [ -e "$path" ]; then
+        local age_hours=$(( ($(date +%s) - $(stat -c %Y "$path")) / 3600 ))
+        if [ "$age_hours" -gt "$max_age_hours" ]; then
+            echo "WARNING: ${name} backup is ${age_hours} hours old (max: ${max_age_hours})" >> "$REPORT_FILE"
+            ((warnings++)) || true
+            return 1
+        else
+            echo "OK: ${name} backup is ${age_hours} hours old" >> "$REPORT_FILE"
+            return 0
+        fi
+    else
+        echo "ERROR: ${name} backup not found: ${path}" >> "$REPORT_FILE"
+        ((errors++)) || true
+        return 1
+    fi
+}
+
+show_backup_size() {
+    local path=$1
+    local name=$2
+    
+    if [ -d "$path" ] || [ -L "$path" ]; then
+        local size_mb=$(du -smL "$path" 2>/dev/null | cut -f1)
+        echo "OK: ${name} backup size is ${size_mb:-0}MB" >> "$REPORT_FILE"
+    fi
+}
+
+check_disk_space() {
+    local path=$1
+    local min_free_mb=$2
+    
+    local free_mb=$(df -m "$path" | tail -1 | awk '{print $4}')
+    if [ "${free_mb:-0}" -lt "$min_free_mb" ]; then
+        echo "CRITICAL: Only ${free_mb}MB free on ${path} (min: ${min_free_mb}MB)" >> "$REPORT_FILE"
+        ((errors++)) || true
+        return 1
+    else
+        echo "OK: ${free_mb}MB free on ${path}" >> "$REPORT_FILE"
+        return 0
+    fi
+}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+
+# Generowanie raportu
+cat > "$REPORT_FILE" << EOF
+==========================================
+Backup Verification Report
+==========================================
+Date: $(date)
+Backup Server: $(hostname)
+==========================================
+
+EOF
+
+# Sprawdzenie miejsca na dysku
+echo "=== Disk Space ===" >> "$REPORT_FILE"
+check_disk_space "$BACKUP_ROOT" {{ backup_min_free_space_mb }} || true
+echo "" >> "$REPORT_FILE"
+
+# Sprawdzenie backupów plików
+echo "=== File Backups ===" >> "$REPORT_FILE"
+{% for host in groups['backup_clients'] %}
+check_backup_age "${BACKUP_ROOT}/daily/{{ host }}/latest" $MAX_AGE_HOURS "{{ host }}" || true
+show_backup_size "${BACKUP_ROOT}/daily/{{ host }}/latest" "{{ host }}"
+{% endfor %}
+echo "" >> "$REPORT_FILE"
+
+# Sprawdzenie backupów baz danych (lokalne dumpy pobrane przez rsync z node2)
+echo "=== Database Backups ===" >> "$REPORT_FILE"
+{% for db in backup_databases | default([]) %}
+# Szukaj w backupie node2 (gdzie są lokalne dumpy)
+db_backup_path="${BACKUP_ROOT}/daily/node2/latest/backup/databases/{{ db }}"
+if [ -d "$db_backup_path" ]; then
+    # Znajdź najnowszy plik .sql.gz (pomijając symlinki)
+    latest_db=$(find "${db_backup_path}" -maxdepth 1 -type f -name "*.sql.gz" -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2- || true)
+    if [ -n "$latest_db" ] && [ -f "$latest_db" ]; then
+        check_backup_age "${latest_db}" $MAX_AGE_HOURS "{{ db }}" || true
+    else
+        echo "WARNING: No database backup found for {{ db }}" >> "$REPORT_FILE"
+        ((warnings++)) || true
+    fi
+else
+    echo "WARNING: Database backup directory not found for {{ db }}" >> "$REPORT_FILE"
+    ((warnings++)) || true
+fi
+{% endfor %}
+echo "" >> "$REPORT_FILE"
+
+# Podsumowanie
+cat >> "$REPORT_FILE" << EOF
+==========================================
+Summary
+==========================================
+Errors: ${errors}
+Warnings: ${warnings}
+Status: $([ $errors -eq 0 ] && echo "PASSED" || echo "FAILED")
+==========================================
+EOF
+
+# Wyświetl raport
+cat "$REPORT_FILE"
+
+# Wyślij alert jeśli są błędy
+{% if backup_alert_on_failure %}
+if [ "$errors" -gt 0 ]; then
+    if command -v mail &>/dev/null; then
+        mail -s "BACKUP ALERT: ${errors} errors detected on $(hostname)" "$ALERT_EMAIL" < "$REPORT_FILE"
+    fi
+fi
+{% endif %}
+
+# Kod wyjścia
+if [ "$errors" -gt 0 ]; then
+    exit 2
+elif [ "$warnings" -gt 0 ]; then
+    exit 1
+else
+    exit 0
+fi

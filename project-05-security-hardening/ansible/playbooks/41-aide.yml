@@ -1,0 +1,43 @@
+---
+# =============================================================================
+# FAZA 4: AIDE Installation (production nodes)
+# =============================================================================
+# Instalacja i konfiguracja AIDE (File Integrity Monitoring)
+# Uruchomienie: ansible-playbook playbooks/41-aide.yml
+# =============================================================================
+
+- name: AIDE Installation
+  hosts: hardening_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display AIDE installation info
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing AIDE (File Integrity Monitoring)
+          ============================================
+          Host: {{ inventory_hostname }}
+          Note: Initial database creation may take several minutes
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: aide
+      tags:
+        - aide
+
+  post_tasks:
+    - name: Verify AIDE database exists
+      ansible.builtin.stat:
+        path: "{{ aide.database_path }}"
+      register: aide_db
+
+    - name: Display AIDE status
+      ansible.builtin.debug:
+        msg: |
+          AIDE installed on {{ inventory_hostname }}
+          Database: {{ 'Created' if aide_db.stat.exists else 'Not created' }}
+          Daily check: 05:00 via cron

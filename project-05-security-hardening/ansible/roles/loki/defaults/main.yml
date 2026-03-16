@@ -1,0 +1,23 @@
+---
+# =============================================================================
+# Loki - Default variables
+# =============================================================================
+
+loki:
+  version: "2.9.3"
+  install_dir: /opt/loki
+  data_dir: /var/lib/loki
+  config_dir: /etc/loki
+  
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  
+  retention_period: "720h"
+  
+  storage:
+    chunks_directory: /var/lib/loki/chunks
+    rules_directory: /var/lib/loki/rules
+    
+  schema_version: v11
+  index_prefix: index_
+  index_period: 24h

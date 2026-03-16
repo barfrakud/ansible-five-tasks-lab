@@ -1,0 +1,66 @@
+---
+# =============================================================================
+# Konfiguracja zadań cron
+# =============================================================================
+
+- name: Setup daily file backup cron job
+  ansible.builtin.cron:
+    name: "Daily file backup"
+    user: "{{ backup_user }}"
+    hour: "{{ backup_schedule.files.hour }}"
+    minute: "{{ backup_schedule.files.minute }}"
+    job: "{{ backup_scripts_dir }}/backup-files.sh >> {{ backup_log_dir }}/backup-files.log 2>&1"
+    state: present
+
+- name: Remove obsolete database backup cron job (backup via local-db-backup.sh + rsync)
+  ansible.builtin.cron:
+    name: "Daily database backup"
+    user: "{{ backup_user }}"
+    state: absent
+
+- name: Setup weekly full backup cron job
+  ansible.builtin.cron:
+    name: "Weekly full backup"
+    user: "{{ backup_user }}"
+    weekday: "{{ backup_schedule.weekly.weekday }}"
+    hour: "{{ backup_schedule.weekly.hour }}"
+    minute: "{{ backup_schedule.weekly.minute }}"
+    job: "{{ backup_scripts_dir }}/backup-files.sh weekly >> {{ backup_log_dir }}/backup-weekly.log 2>&1"
+    state: present
+
+- name: Setup monthly archive backup cron job
+  ansible.builtin.cron:
+    name: "Monthly archive backup"
+    user: "{{ backup_user }}"
+    day: "{{ backup_schedule.monthly.day }}"
+    hour: "{{ backup_schedule.monthly.hour }}"
+    minute: "{{ backup_schedule.monthly.minute }}"
+    job: "{{ backup_scripts_dir }}/backup-files.sh monthly >> {{ backup_log_dir }}/backup-monthly.log 2>&1"
+    state: present
+
+- name: Setup daily cleanup cron job
+  ansible.builtin.cron:
+    name: "Daily backup cleanup"
+    user: "{{ backup_user }}"
+    hour: "5"
+    minute: "0"
+    job: "{{ backup_scripts_dir }}/backup-cleanup.sh >> {{ backup_log_dir }}/backup-cleanup.log 2>&1"
+    state: present
+
+- name: Setup daily verification cron job
+  ansible.builtin.cron:
+    name: "Daily backup verification"
+    user: "{{ backup_user }}"
+    hour: "6"
+    minute: "0"
+    job: "{{ backup_scripts_dir }}/backup-verify.sh >> {{ backup_log_dir }}/backup-verify.log 2>&1"
+    state: present
+
+- name: Setup daily report cron job
+  ansible.builtin.cron:
+    name: "Daily backup report"
+    user: "{{ backup_user }}"
+    hour: "7"
+    minute: "0"
+    job: "{{ backup_scripts_dir }}/backup-report.sh >> {{ backup_log_dir }}/backup-report.log 2>&1"
+    state: present

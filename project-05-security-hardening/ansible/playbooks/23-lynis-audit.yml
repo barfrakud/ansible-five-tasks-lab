@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# FAZA 2: Lynis Security Audit (all nodes)
+# =============================================================================
+# Uruchomienie audytu bezpieczeństwa Lynis
+# Uruchomienie: ansible-playbook playbooks/23-lynis-audit.yml
+# =============================================================================
+
+- name: Lynis Security Audit
+  hosts: compliance_targets
+  become: true
+  gather_facts: true
+  
+  vars:
+    lynis_run_audit: true
+  
+  pre_tasks:
+    - name: Display audit information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Running Lynis Security Audit
+          ============================================
+          Host: {{ inventory_hostname }}
+          Target Hardening Index: {{ compliance.targets.lynis_hardening_index }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: lynis
+      tags:
+        - lynis
+        - audit
+
+  post_tasks:
+    - name: Display audit completion message
+      ansible.builtin.debug:
+        msg: |
+          Lynis audit completed on {{ inventory_hostname }}
+          Reports available at: {{ compliance.lynis.report_dir }}/

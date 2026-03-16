@@ -1,0 +1,33 @@
+---
+# =============================================================================
+# Konfiguracja dostępu SSH dla backup servera
+# =============================================================================
+
+- name: Get backup server public key
+  ansible.builtin.slurp:
+    src: "/home/{{ backup_user }}/.ssh/id_ed25519.pub"
+  delegate_to: "{{ groups['backup_server'][0] }}"
+  register: backup_server_pubkey
+  ignore_errors: true
+
+- name: Add backup server key to root authorized_keys
+  ansible.posix.authorized_key:
+    user: root
+    key: "{{ backup_server_pubkey.content | b64decode }}"
+    state: present
+    comment: "backup@{{ groups['backup_server'][0] }}"
+  when: backup_server_pubkey is succeeded
+
+- name: Add backup server key to backup user authorized_keys
+  ansible.posix.authorized_key:
+    user: "{{ backup_user }}"
+    key: "{{ backup_server_pubkey.content | b64decode }}"
+    state: present
+    comment: "backup@{{ groups['backup_server'][0] }}"
+  when: backup_server_pubkey is succeeded
+
+- name: Create backup temp directory
+  ansible.builtin.file:
+    path: "{{ backup_client.temp_dir | default('/tmp/backup') }}"
+    state: directory
+    mode: '0700'

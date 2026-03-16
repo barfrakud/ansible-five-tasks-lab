@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ item.server_name }} - {{ item.description | default('Web Application') }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+{% if item.name == 'company' %}
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+{% elif item.name == 'blog' %}
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+{% elif item.name == 'shop' %}
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+{% else %}
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+{% endif %}
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            max-width: 700px;
+        }
+        .logo { font-size: 4em; margin-bottom: 10px; }
+        h1 { color: #333; margin-bottom: 10px; font-size: 2em; }
+        .description { color: #666; margin-bottom: 20px; font-size: 1.1em; }
+        .status {
+{% if item.name == 'company' %}
+            background: #667eea;
+{% elif item.name == 'blog' %}
+            background: #11998e;
+{% elif item.name == 'shop' %}
+            background: #f5576c;
+{% else %}
+            background: #4facfe;
+{% endif %}
+            color: white;
+            padding: 10px 30px;
+            border-radius: 50px;
+            display: inline-block;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+        .info {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+        .info p { margin: 10px 0; color: #666; }
+        .info strong { color: #333; }
+        .links { margin-top: 20px; }
+        .links a {
+            display: inline-block;
+            margin: 5px 10px;
+            padding: 10px 20px;
+            background: #f8f9fa;
+            color: #333;
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+        .links a:hover { background: #e9ecef; transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="container">
+{% if item.name == 'company' %}
+        <div class="logo">🏢</div>
+{% elif item.name == 'blog' %}
+        <div class="logo">📝</div>
+{% elif item.name == 'shop' %}
+        <div class="logo">🛒</div>
+{% else %}
+        <div class="logo">🌐</div>
+{% endif %}
+        <h1>{{ item.server_name }}</h1>
+        <p class="description">{{ item.description | default('Web Application') }}</p>
+        <div class="status">✓ VirtualHost Active</div>
+        
+        <div class="info">
+            <p><strong>Server Name:</strong> {{ item.server_name }}</p>
+{% if item.server_alias is defined %}
+            <p><strong>Server Alias:</strong> {{ item.server_alias }}</p>
+{% endif %}
+            <p><strong>Document Root:</strong> {{ item.document_root }}</p>
+{% if item.has_database | default(false) %}
+            <p><strong>Database:</strong> {{ item.db_name }} ({{ item.db_user }}@{{ db_connection.host }})</p>
+{% else %}
+            <p><strong>Database:</strong> Not required (static site)</p>
+{% endif %}
+            <p><strong>Deployed by:</strong> Ansible LAMP Stack Project</p>
+        </div>
+        
+        <div class="links">
+            <a href="info.php">📊 PHP Info</a>
+{% if item.has_database | default(false) %}
+            <a href="db-test.php">🗄️ Database Test</a>
+{% endif %}
+        </div>
+    </div>
+</body>
+</html>

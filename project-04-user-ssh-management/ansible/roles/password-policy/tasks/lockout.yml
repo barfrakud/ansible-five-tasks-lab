@@ -1,0 +1,63 @@
+---
+# =============================================================================
+# Role: password-policy - Account Lockout Tasks
+# =============================================================================
+# Konfiguracja blokady konta po nieudanych próbach logowania
+# =============================================================================
+
+- name: Configure faillock for account lockout
+  ansible.builtin.template:
+    src: faillock.conf.j2
+    dest: /etc/security/faillock.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+
+- name: Ensure pam_faillock is configured in system-auth (preauth)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/system-auth
+    regexp: '^auth\s+required\s+pam_faillock.so\s+preauth'
+    line: "auth        required      pam_faillock.so preauth silent"
+    insertbefore: '^auth\s+sufficient\s+pam_unix.so'
+    state: present
+
+- name: Ensure pam_faillock is configured in system-auth (authfail)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/system-auth
+    regexp: '^auth\s+\[default=die\]\s+pam_faillock.so\s+authfail'
+    line: "auth        [default=die] pam_faillock.so authfail"
+    insertafter: '^auth\s+sufficient\s+pam_unix.so'
+    state: present
+
+- name: Ensure pam_faillock is configured in system-auth (account)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/system-auth
+    regexp: '^account\s+required\s+pam_faillock.so'
+    line: "account     required      pam_faillock.so"
+    insertbefore: '^account\s+required\s+pam_unix.so'
+    state: present
+
+- name: Ensure pam_faillock is configured in password-auth (preauth)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/password-auth
+    regexp: '^auth\s+required\s+pam_faillock.so\s+preauth'
+    line: "auth        required      pam_faillock.so preauth silent"
+    insertbefore: '^auth\s+sufficient\s+pam_unix.so'
+    state: present
+
+- name: Ensure pam_faillock is configured in password-auth (authfail)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/password-auth
+    regexp: '^auth\s+\[default=die\]\s+pam_faillock.so\s+authfail'
+    line: "auth        [default=die] pam_faillock.so authfail"
+    insertafter: '^auth\s+sufficient\s+pam_unix.so'
+    state: present
+
+- name: Ensure pam_faillock is configured in password-auth (account)
+  ansible.builtin.lineinfile:
+    path: /etc/pam.d/password-auth
+    regexp: '^account\s+required\s+pam_faillock.so'
+    line: "account     required      pam_faillock.so"
+    insertbefore: '^account\s+required\s+pam_unix.so'
+    state: present

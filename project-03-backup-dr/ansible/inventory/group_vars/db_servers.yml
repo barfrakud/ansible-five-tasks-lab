@@ -1,0 +1,64 @@
+---
+# =============================================================================
+# Zmienne dla Database Servers (node2)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Konfiguracja backupu bazy danych
+# -----------------------------------------------------------------------------
+db_backup:
+  # Typ bazy danych
+  type: mariadb
+  
+  # Host bazy danych
+  host: localhost
+  
+  # Port
+  port: 3306
+  
+  # Użytkownik do backupu (wymaga uprawnień SELECT, LOCK TABLES, SHOW VIEW, EVENT, TRIGGER)
+  user: backup_user
+  
+  # Opcje mysqldump
+  mysqldump_options:
+    - "--single-transaction"
+    - "--routines"
+    - "--triggers"
+    - "--events"
+    - "--quick"
+    - "--lock-tables=false"
+  
+  # Kompresja
+  compression: gzip
+  
+  # Szyfrowanie GPG (opcjonalne)
+  encrypt: false
+  gpg_recipient: ""
+
+# -----------------------------------------------------------------------------
+# Bazy danych do backupu
+# -----------------------------------------------------------------------------
+backup_databases:
+  - name: webapp_db
+    enabled: true
+    priority: high
+    
+  - name: mysql
+    enabled: true
+    priority: low
+    description: "System database"
+
+# -----------------------------------------------------------------------------
+# Retencja backupów bazy danych
+# -----------------------------------------------------------------------------
+db_backup_retention:
+  daily: 7
+  weekly: 4
+  monthly: 6
+
+# -----------------------------------------------------------------------------
+# Point-in-Time Recovery (binlog)
+# -----------------------------------------------------------------------------
+binlog_backup:
+  enabled: false
+  retention_days: 7

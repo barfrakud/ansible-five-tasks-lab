@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# Auditd - System Auditing (CIS Benchmark)
+# =============================================================================
+
+- name: Install audit packages
+  ansible.builtin.dnf:
+    name:
+      - audit
+      - audit-libs
+    state: present
+
+- name: Configure auditd
+  ansible.builtin.template:
+    src: auditd.conf.j2
+    dest: /etc/audit/auditd.conf
+    owner: root
+    group: root
+    mode: '0640'
+  notify: Restart auditd
+
+- name: Configure audit rules
+  ansible.builtin.template:
+    src: audit.rules.j2
+    dest: /etc/audit/rules.d/99-security.rules
+    owner: root
+    group: root
+    mode: '0640'
+  notify: Restart auditd
+
+- name: Ensure auditd service is enabled and running
+  ansible.builtin.systemd:
+    name: auditd
+    state: started
+    enabled: true
+
+- name: Ensure audit logs are not automatically deleted
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: '^max_log_file_action'
+    line: 'max_log_file_action = {{ auditd.max_log_file_action }}'
+  notify: Restart auditd
+
+- name: Ensure auditd is configured to collect events
+  ansible.builtin.command:
+    cmd: auditctl -s
+  register: auditctl_status
+  changed_when: false
+
+- name: Display audit status
+  ansible.builtin.debug:
+    msg: "Auditd status: {{ auditctl_status.stdout_lines }}"

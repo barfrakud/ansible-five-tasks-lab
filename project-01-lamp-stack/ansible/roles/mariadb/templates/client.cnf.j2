@@ -1,0 +1,15 @@
+# =============================================================================
+# MariaDB Client Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[client]
+port = {{ mariadb.port }}
+socket = /var/lib/mysql/mysql.sock
+default-character-set = {{ mariadb.character_set }}
+
+[mysql]
+default-character-set = {{ mariadb.character_set }}
+prompt = "MariaDB [\d]> "
+auto-rehash

@@ -1,0 +1,74 @@
+# =============================================================================
+# Zmienne hardeningu dla Database Servers (node2)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Firewall Configuration
+# -----------------------------------------------------------------------------
+firewall_zone: public
+
+firewall_services:
+  - ssh
+
+firewall_ports:
+  - 9100/tcp   # node_exporter
+  - 9104/tcp   # mysqld_exporter
+
+firewall_rich_rules:
+  # SSH rate limiting
+  - 'rule family="ipv4" service name="ssh" limit value="10/m" accept'
+  # MariaDB tylko z web servera
+  - 'rule family="ipv4" source address="10.28.0.201" port port="3306" protocol="tcp" accept'
+  # Blokuj inne połączenia do MariaDB z logowaniem
+  - 'rule family="ipv4" port port="3306" protocol="tcp" log prefix="[DB-BLOCKED] " level="warning" drop'
+  # node_exporter tylko z monitoring server
+  - 'rule family="ipv4" source address="10.28.0.203" port port="9100" protocol="tcp" accept'
+  # mysqld_exporter tylko z monitoring server
+  - 'rule family="ipv4" source address="10.28.0.203" port port="9104" protocol="tcp" accept'
+
+# -----------------------------------------------------------------------------
+# SELinux Booleans dla MariaDB
+# -----------------------------------------------------------------------------
+selinux_booleans:
+  - name: mysql_connect_any
+    state: false
+    persistent: true
+
+# -----------------------------------------------------------------------------
+# MariaDB Hardening
+# -----------------------------------------------------------------------------
+mariadb_hardening:
+  # Bind address - tylko localhost i web server
+  bind_address: "0.0.0.0"
+  
+  # Security
+  local_infile: 0
+  skip_symbolic_links: true
+  secure_file_priv: /var/lib/mysql-files
+  
+  # Logging
+  log_error: /var/log/mariadb/mariadb.log
+  slow_query_log: true
+  slow_query_log_file: /var/log/mariadb/slow-query.log
+  long_query_time: 2
+  
+  # SSL (opcjonalne)
+  ssl_enabled: false
+
+# -----------------------------------------------------------------------------
+# Paths do backupu logów
+# -----------------------------------------------------------------------------
+log_paths:
+  - /var/log/secure
+  - /var/log/messages
+  - /var/log/audit/audit.log
+  - /var/log/mariadb/mariadb.log
+  - /var/log/mariadb/slow-query.log
+
+# -----------------------------------------------------------------------------
+# AIDE - dodatkowe ścieżki do monitorowania
+# -----------------------------------------------------------------------------
+aide_watch_paths:
+  - /etc/my.cnf
+  - /etc/my.cnf.d
+  - /var/lib/mysql

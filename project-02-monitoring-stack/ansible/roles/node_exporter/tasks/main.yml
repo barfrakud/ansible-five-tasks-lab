@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Node Exporter Role - Main Tasks
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - node_exporter
+    - install
+
+- name: Include configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - node_exporter
+    - configure
+
+- name: Include firewall tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - node_exporter
+    - firewall

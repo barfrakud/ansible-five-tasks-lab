@@ -1,0 +1,34 @@
+---
+# =============================================================================
+# Security Server - Tworzenie katalogów
+# =============================================================================
+
+- name: Create security server directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - /opt/security
+    - /var/log/security
+    - /var/lib/security
+    - /etc/security-server
+
+- name: Create compliance reports directory
+  ansible.builtin.file:
+    path: /var/log/compliance
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Create Grafana dashboards directory
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards/security
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: '0755'
+  ignore_errors: true  # Grafana może nie być jeszcze zainstalowana

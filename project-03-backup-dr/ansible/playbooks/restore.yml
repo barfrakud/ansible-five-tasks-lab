@@ -1,0 +1,110 @@
+---
+# =============================================================================
+# Playbook: Restore from Backup
+# =============================================================================
+# Odtwarza dane z backupu
+# UWAGA: Uruchom z --check najpierw!
+# =============================================================================
+
+- name: Restore from Backup
+  hosts: "{{ target_host | default('localhost') }}"
+  become: true
+  gather_facts: true
+  
+  vars:
+    restore_type: "{{ type | default('files') }}"  # files, database, full
+    restore_date: "{{ date | default('latest') }}"
+    restore_path: "{{ path | default('/') }}"
+    backup_server_ip: "{{ hostvars[groups['backup_server'][0]]['ansible_host'] }}"
+    
+  vars_prompt:
+    - name: confirm_restore
+      prompt: "Are you sure you want to restore {{ restore_type }} from {{ restore_date }}? (yes/no)"
+      private: false
+      default: "no"
+      
+  pre_tasks:
+    - name: Verify confirmation
+      ansible.builtin.fail:
+        msg: "Restore cancelled by user"
+      when: confirm_restore != 'yes'
+      
+    - name: Display restore information
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Starting Restore Operation
+          ========================================
+          Target Host: {{ inventory_hostname }}
+          Restore Type: {{ restore_type }}
+          Restore Date: {{ restore_date }}
+          Restore Path: {{ restore_path }}
+          Backup Server: {{ backup_server_ip }}
+          ========================================
+          
+  tasks:
+    # -------------------------------------------------------------------------
+    # Restore Files
+    # -------------------------------------------------------------------------
+    - name: Restore files from backup
+      when: restore_type in ['files', 'full']
+      block:
+        - name: Create restore directory
+          ansible.builtin.file:
+            path: /tmp/restore
+            state: directory
+            mode: '0700'
+            
+        - name: Sync files from backup server
+          ansible.posix.synchronize:
+            src: "{{ backup_user }}@{{ backup_server_ip }}:{{ backup_root }}/daily/{{ inventory_hostname }}/{{ restore_date }}{{ restore_path }}"
+            dest: "{{ restore_path }}"
+            mode: pull
+            rsync_opts:
+              - "--backup"
+              - "--backup-dir=/tmp/restore/pre-restore-{{ ansible_date_time.epoch }}"
+          delegate_to: "{{ inventory_hostname }}"
+          
+    # -------------------------------------------------------------------------
+    # Restore Database
+    # -------------------------------------------------------------------------
+    - name: Restore database from backup
+      when: 
+        - restore_type in ['database', 'full']
+        - has_database | default(false)
+      block:
+        - name: Find latest database backup
+          ansible.builtin.find:
+            paths: "{{ backup_root }}/databases/{{ restore_database | default('webapp_db') }}"
+            patterns: "*.sql.gz"
+          register: db_backups
+          delegate_to: "{{ groups['backup_server'][0] }}"
+          
+        - name: Copy database backup to target
+          ansible.builtin.fetch:
+            src: "{{ (db_backups.files | sort(attribute='mtime') | last).path }}"
+            dest: /tmp/db_restore.sql.gz
+            flat: true
+          delegate_to: "{{ groups['backup_server'][0] }}"
+          when: db_backups.files | length > 0
+          
+        - name: Decompress and restore database
+          ansible.builtin.shell: |
+            gunzip -c /tmp/db_restore.sql.gz | mysql {{ restore_database | default('webapp_db') }}
+          when: db_backups.files | length > 0
+          
+  post_tasks:
+    - name: Display restore completion
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Restore Completed
+          ========================================
+          Type: {{ restore_type }}
+          Target: {{ inventory_hostname }}
+          
+          Next Steps:
+          1. Verify restored data
+          2. Restart affected services
+          3. Test application functionality
+          ========================================

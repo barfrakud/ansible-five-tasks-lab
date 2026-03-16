@@ -1,0 +1,13 @@
+# =============================================================================
+# Common Role - Handlers
+# =============================================================================
+---
+- name: Restart chronyd
+  ansible.builtin.systemd:
+    name: chronyd
+    state: restarted
+
+- name: Reload firewalld
+  ansible.builtin.systemd:
+    name: firewalld
+    state: reloaded

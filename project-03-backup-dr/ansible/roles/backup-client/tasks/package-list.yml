@@ -1,0 +1,18 @@
+---
+# =============================================================================
+# Generowanie listy zainstalowanych pakietów
+# =============================================================================
+
+- name: Create package list for disaster recovery
+  ansible.builtin.shell: |
+    rpm -qa --qf '%{NAME}\n' | sort > /etc/packages.list
+  changed_when: false
+
+- name: Create cron job to update package list daily
+  ansible.builtin.cron:
+    name: "Update package list for backup"
+    user: root
+    hour: "1"
+    minute: "30"
+    job: "rpm -qa --qf '%{NAME}\\n' | sort > /etc/packages.list"
+    state: present

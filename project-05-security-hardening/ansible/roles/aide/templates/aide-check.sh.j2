@@ -1,0 +1,45 @@
+#!/bin/bash
+# =============================================================================
+# AIDE Integrity Check Script
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+DATE=$(date +%Y-%m-%d_%H%M%S)
+REPORT_DIR="/var/log/aide"
+REPORT_FILE="${REPORT_DIR}/aide-report-${DATE}.txt"
+
+echo "=========================================="
+echo "AIDE Integrity Check - $(date)"
+echo "Host: $(hostname)"
+echo "=========================================="
+
+# Run AIDE check
+/usr/sbin/aide --check > "${REPORT_FILE}" 2>&1
+AIDE_EXIT=$?
+
+# Analyze results
+if [ $AIDE_EXIT -eq 0 ]; then
+    echo "Status: OK - No changes detected"
+elif [ $AIDE_EXIT -eq 1 ]; then
+    echo "Status: WARNING - Changes detected!"
+    echo "See report: ${REPORT_FILE}"
+    
+    # Count changes
+    ADDED=$(grep -c "^Added" "${REPORT_FILE}" 2>/dev/null || echo "0")
+    REMOVED=$(grep -c "^Removed" "${REPORT_FILE}" 2>/dev/null || echo "0")
+    CHANGED=$(grep -c "^Changed" "${REPORT_FILE}" 2>/dev/null || echo "0")
+    
+    echo "Summary:"
+    echo "  - Added files: ${ADDED}"
+    echo "  - Removed files: ${REMOVED}"
+    echo "  - Changed files: ${CHANGED}"
+else
+    echo "Status: ERROR - AIDE check failed (exit code: ${AIDE_EXIT})"
+fi
+
+echo "=========================================="
+
+# Cleanup old reports (keep 30 days)
+find "${REPORT_DIR}" -name "aide-report-*.txt" -mtime +30 -delete
+
+exit $AIDE_EXIT

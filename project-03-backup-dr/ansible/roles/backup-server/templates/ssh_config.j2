@@ -1,0 +1,19 @@
+# SSH Configuration for Backup User
+# Managed by Ansible - Do not edit manually
+
+Host *
+    StrictHostKeyChecking no
+    UserKnownHostsFile /dev/null
+    LogLevel ERROR
+    ConnectTimeout 10
+    ServerAliveInterval 60
+    ServerAliveCountMax 3
+    IdentityFile {{ backup_ssh_key_path }}
+
+{% for host in groups['backup_clients'] %}
+Host {{ host }}
+    HostName {{ hostvars[host].ansible_host }}
+    User root
+    IdentityFile {{ backup_ssh_key_path }}
+
+{% endfor %}

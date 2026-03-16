@@ -1,0 +1,23 @@
+---
+# =============================================================================
+# Role: ssh - Default Variables
+# =============================================================================
+# Domyślne wartości zmiennych dla roli SSH
+# =============================================================================
+
+# Domyślna konfiguracja SSH (może być nadpisana w group_vars)
+ssh_defaults:
+  port: 22
+  allow_password: false
+  max_auth_tries: 3
+  max_sessions: 5
+  login_grace_time: 60
+  client_alive_interval: 300
+  client_alive_count_max: 2
+  allowed_groups:
+    - sysadmins
+    - developers
+  x11_forwarding: false
+  tcp_forwarding: false
+  agent_forwarding: false
+  permit_tunnel: false

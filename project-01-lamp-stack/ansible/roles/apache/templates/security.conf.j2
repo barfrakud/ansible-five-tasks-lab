@@ -1,0 +1,37 @@
+# =============================================================================
+# Apache Security Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+# Hide Apache version and OS information
+ServerTokens Prod
+ServerSignature Off
+
+# Disable directory listing
+<Directory />
+    Options -Indexes
+</Directory>
+
+# Disable TRACE method
+TraceEnable Off
+
+# Set X-Content-Type-Options header
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set X-XSS-Protection "1; mode=block"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Disable ETag (can leak inode information)
+FileETag None
+
+# Limit request body size (10MB)
+LimitRequestBody 10485760
+
+# Timeout settings
+Timeout 60
+KeepAlive On
+MaxKeepAliveRequests 100
+KeepAliveTimeout 5

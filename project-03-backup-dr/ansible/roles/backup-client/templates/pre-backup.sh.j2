@@ -1,0 +1,40 @@
+#!/bin/bash
+# =============================================================================
+# Pre-Backup Hook
+# =============================================================================
+# Wykonywany przed rozpoczęciem backupu
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+LOG_FILE="/var/log/backup/pre-backup.log"
+mkdir -p "$(dirname $LOG_FILE)"
+
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" >> "$LOG_FILE"
+}
+
+log "Pre-backup hook started on {{ inventory_hostname }}"
+
+# Aktualizuj listę pakietów
+rpm -qa --qf '%{NAME}\n' | sort > /etc/packages.list
+log "Package list updated"
+
+# Eksportuj crontab
+crontab -l > /etc/crontab.backup 2>/dev/null || true
+log "Crontab exported"
+
+# Zapisz informacje o systemie
+cat > /etc/system-info.backup << EOF
+hostname: $(hostname)
+date: $(date -Iseconds)
+kernel: $(uname -r)
+uptime: $(uptime)
+disk_usage: $(df -h / | tail -1)
+memory: $(free -h | grep Mem)
+EOF
+log "System info saved"
+
+log "Pre-backup hook completed"
+exit 0

@@ -1,0 +1,15 @@
+# =============================================================================
+# PHP Role - Handlers
+# =============================================================================
+---
+- name: Restart PHP-FPM
+  ansible.builtin.systemd:
+    name: php-fpm
+    state: restarted
+  when: php_fpm_available | default(true)
+
+- name: Reload PHP-FPM
+  ansible.builtin.systemd:
+    name: php-fpm
+    state: reloaded
+  when: php_fpm_available | default(true)

@@ -1,0 +1,19 @@
+# =============================================================================
+# Sudo Configuration for {{ item.username }}
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# User: {{ item.username }} ({{ item.comment | default('No description') }})
+# Generated: {{ ansible_date_time.iso8601 }}
+# =============================================================================
+
+# User alias (optional, for documentation)
+# User_Alias {{ item.username | upper }}_USER = {{ item.username }}
+
+# Command specification
+{% if item.sudo_commands == "ALL" %}
+# Full sudo access
+{{ item.username }}    ALL=(ALL)       {% if item.sudo_nopasswd | default(false) %}NOPASSWD: {% endif %}ALL
+{% else %}
+# Limited sudo access
+{{ item.username }}    ALL=(ALL)       {% if item.sudo_nopasswd | default(false) %}NOPASSWD: {% endif %}{{ item.sudo_commands }}
+{% endif %}

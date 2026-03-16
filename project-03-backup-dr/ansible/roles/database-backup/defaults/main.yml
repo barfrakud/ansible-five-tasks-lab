@@ -1,0 +1,34 @@
+---
+# =============================================================================
+# Domyślne wartości dla roli database-backup
+# =============================================================================
+
+db_backup:
+  type: mariadb
+  host: localhost
+  port: 3306
+  user: backup_user
+  mysqldump_options:
+    - "--single-transaction"
+    - "--routines"
+    - "--triggers"
+    - "--events"
+    - "--quick"
+    - "--lock-tables=false"
+  compression: gzip
+  encrypt: false
+  gpg_recipient: ""
+
+backup_databases:
+  - name: webapp_db
+    enabled: true
+    priority: high
+
+db_backup_retention:
+  daily: 7
+  weekly: 4
+  monthly: 6
+
+binlog_backup:
+  enabled: false
+  retention_days: 7

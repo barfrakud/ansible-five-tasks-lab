@@ -1,0 +1,12 @@
+---
+# =============================================================================
+# Node Exporter Role Defaults
+# =============================================================================
+
+node_exporter:
+  version: "1.7.0"
+  user: node_exporter
+  group: node_exporter
+  install_dir: /opt/node_exporter
+  textfile_dir: /var/lib/node_exporter/textfile_collector
+  web_listen_address: "0.0.0.0:9100"

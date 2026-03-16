@@ -1,0 +1,23 @@
+# =============================================================================
+# Grafana Datasources Provisioning
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+apiVersion: 1
+
+datasources:
+  # Prometheus - Primary datasource
+  - name: Prometheus
+    type: prometheus
+    uid: PBFA97CFB590B2093
+    access: proxy
+    url: http://localhost:{{ monitoring_ports.prometheus }}
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: "{{ prometheus.scrape_interval }}"
+      httpMethod: POST
+      manageAlerts: true
+      prometheusType: Prometheus
+      prometheusVersion: "{{ prometheus.version }}"

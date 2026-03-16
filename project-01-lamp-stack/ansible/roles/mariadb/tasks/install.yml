@@ -1,0 +1,62 @@
+# =============================================================================
+# MariaDB Role - Installation Tasks
+# =============================================================================
+---
+- name: Install MariaDB server and client
+  ansible.builtin.dnf:
+    name:
+      - mariadb-server
+      - mariadb
+      - python3-PyMySQL
+    state: present
+  register: mariadb_package
+  tags:
+    - mariadb
+    - install
+
+- name: Gather installed package facts after MariaDB task
+  ansible.builtin.package_facts:
+    manager: auto
+  tags:
+    - mariadb
+    - install
+
+- name: Set MariaDB availability fact
+  ansible.builtin.set_fact:
+    mariadb_available: "{{ 'mariadb-server' in ansible_facts.packages }}"
+  tags:
+    - mariadb
+    - install
+
+- name: Explain MariaDB skip in check mode on fresh hosts
+  ansible.builtin.debug:
+    msg: "Skipping MariaDB service and database checks because mariadb-server is not installed yet in check mode."
+  when:
+    - ansible_check_mode
+    - not mariadb_available
+    - mariadb_package.changed
+  tags:
+    - mariadb
+    - install
+
+- name: Create MariaDB log directory
+  ansible.builtin.file:
+    path: /var/log/mariadb
+    state: directory
+    owner: mysql
+    group: mysql
+    mode: '0755'
+  when: mariadb_available
+  tags:
+    - mariadb
+    - install
+
+- name: Ensure MariaDB is started and enabled
+  ansible.builtin.systemd:
+    name: mariadb
+    state: started
+    enabled: true
+  when: mariadb_available
+  tags:
+    - mariadb
+    - install

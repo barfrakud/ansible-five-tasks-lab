@@ -1,0 +1,29 @@
+# =============================================================================
+# Group Variables - Database Servers (node2)
+# =============================================================================
+# Zmienne specyficzne dla serwerów bazodanowych
+# Serwer hostuje 2 bazy danych z project-01:
+#   - blog_db (dla blog.lab.local)
+#   - shop_db (dla shop.lab.local)
+# =============================================================================
+
+# Na serwerach DB tylko administratorzy mają dostęp
+# Content editorzy NIE mają bezpośredniego dostępu do serwerów DB
+
+# Dodatkowe grupy dozwolone na DB serverach
+additional_ssh_groups:
+  - dbadmins
+
+# Bazy danych zarządzane na tym serwerze (z project-01)
+managed_databases:
+  - name: blog_db
+    description: "Database for blog.lab.local"
+    user: blog_user
+    
+  - name: shop_db
+    description: "Database for shop.lab.local"
+    user: shop_user
+
+# Użytkownicy z dostępem do DB serverów są definiowani w vars/users.yml
+# poprzez atrybut 'servers' zawierający 'dbservers' lub 'all'
+# Dozwoleni użytkownicy: sysadmin, dba, junior_admin

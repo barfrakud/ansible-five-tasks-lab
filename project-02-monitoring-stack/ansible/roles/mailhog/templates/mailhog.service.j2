@@ -1,0 +1,37 @@
+# =============================================================================
+# Mailhog Systemd Service
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[Unit]
+Description=Mailhog - Email testing tool
+Documentation=https://github.com/mailhog/MailHog
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User={{ mailhog.user }}
+Group={{ mailhog.group }}
+
+ExecStart={{ mailhog.install_dir }}/mailhog \
+  -smtp-bind-addr 127.0.0.1:{{ mailhog.smtp_port }} \
+  -api-bind-addr 0.0.0.0:{{ mailhog.http_port }} \
+  -ui-bind-addr 0.0.0.0:{{ mailhog.http_port }} \
+  -storage maildir \
+  -maildir-path {{ mailhog.data_dir }}
+
+SyslogIdentifier=mailhog
+Restart=always
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths={{ mailhog.data_dir }}
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

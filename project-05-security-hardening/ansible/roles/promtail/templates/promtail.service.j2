@@ -1,0 +1,20 @@
+[Unit]
+Description=Promtail Log Collector
+Documentation=https://grafana.com/docs/loki/latest/clients/promtail/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/local/bin/promtail -config.file={{ promtail.config_dir }}/promtail-config.yml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+# Note: Running as root to access all log files
+# In production, consider using ACLs or log forwarding
+
+[Install]
+WantedBy=multi-user.target

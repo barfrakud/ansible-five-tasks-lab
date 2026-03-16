@@ -1,0 +1,73 @@
+# =============================================================================
+# Database Servers Group Variables
+# =============================================================================
+# Variables specific to database servers (MariaDB)
+# =============================================================================
+
+# MariaDB configuration
+mariadb:
+  # Bind address - 0.0.0.0 allows remote connections
+  bind_address: "0.0.0.0"
+  port: 3306
+  
+  # Character set
+  character_set: utf8mb4
+  collation: utf8mb4_unicode_ci
+  
+  # InnoDB settings
+  innodb_buffer_pool_size: 256M
+  innodb_log_file_size: 64M
+  innodb_file_per_table: true
+  
+  # Query cache (disabled in MariaDB 10.4+, but kept for reference)
+  query_cache_type: 0
+  query_cache_size: 0
+  
+  # Connection settings
+  max_connections: 100
+  wait_timeout: 600
+  interactive_timeout: 600
+  
+  # Logging
+  slow_query_log: true
+  slow_query_log_file: /var/log/mariadb/slow-query.log
+  long_query_time: 2
+  
+  # Security
+  local_infile: false
+  
+  # Firewall ports
+  firewall_ports:
+    - port: 3306
+      protocol: tcp
+
+# Databases to create - 3 bazy dla 3 stron
+databases:
+  # Blog database
+  - name: blog_db
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+    description: "Database for company blog"
+    
+  # Shop database  
+  - name: shop_db
+    encoding: utf8mb4
+    collation: utf8mb4_unicode_ci
+    description: "Database for online shop"
+
+# Database users to create
+# Passwords are stored in vault/secrets.yml
+db_users:
+  # Blog user
+  - name: blog_user
+    host: "10.28.0.201"
+    priv: "blog_db.*:ALL"
+    
+  # Shop user
+  - name: shop_user
+    host: "10.28.0.201"
+    priv: "shop_db.*:ALL"
+    
+# Allowed hosts for remote connections
+allowed_hosts:
+  - 10.28.0.201  # Web server (node1)

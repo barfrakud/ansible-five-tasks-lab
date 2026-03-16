@@ -1,0 +1,50 @@
+# =============================================================================
+# Group Variables - Backup Servers (node4)
+# =============================================================================
+# Zmienne specyficzne dla serwerów backupu
+# Serwer wykonuje backup z project-04:
+#   - Pliki stron WWW (company, blog, shop)
+#   - Bazy danych (blog_db, shop_db)
+#   - Konfiguracje systemowe
+# =============================================================================
+
+# Dodatkowe grupy dozwolone na backup serverach
+additional_ssh_groups:
+  - backup_operators
+
+# Konfiguracja backupu (z project-04)
+backup_config:
+  storage_path: /backup
+  retention_days: 30
+  schedule: "02:00"
+
+# Backupowane zasoby
+backup_sources:
+  # Strony WWW z node1
+  websites:
+    - path: /var/www/company
+      site: company.lab.local
+      
+    - path: /var/www/blog
+      site: blog.lab.local
+      
+    - path: /var/www/shop
+      site: shop.lab.local
+      
+  # Bazy danych z node2
+  databases:
+    - name: blog_db
+      host: 10.28.0.202
+      
+    - name: shop_db
+      host: 10.28.0.202
+      
+  # Konfiguracje monitoringu z node3
+  monitoring:
+    - /opt/prometheus
+    - /var/lib/grafana
+    - /opt/alertmanager
+
+# Użytkownicy z dostępem do backup serverów są definiowani w vars/users.yml
+# poprzez atrybut 'servers' zawierający 'backup' lub 'all'
+# Dozwoleni użytkownicy: sysadmin, backup_operator, junior_admin

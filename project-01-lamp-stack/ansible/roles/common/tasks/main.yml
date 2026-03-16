@@ -1,0 +1,38 @@
+# =============================================================================
+# Common Role - Main Tasks
+# =============================================================================
+# Tasks that apply to all servers in the LAMP stack
+# =============================================================================
+---
+- name: Include package installation tasks
+  ansible.builtin.include_tasks: packages.yml
+  tags:
+    - packages
+    - common
+
+- name: Include SELinux configuration tasks
+  ansible.builtin.include_tasks: selinux.yml
+  tags:
+    - selinux
+    - security
+    - common
+
+- name: Include firewalld configuration tasks
+  ansible.builtin.include_tasks: firewall.yml
+  tags:
+    - firewall
+    - security
+    - common
+
+- name: Include timezone configuration tasks
+  ansible.builtin.include_tasks: timezone.yml
+  tags:
+    - timezone
+    - common
+
+- name: Include hosts file configuration tasks
+  ansible.builtin.include_tasks: hosts.yml
+  tags:
+    - hosts
+    - network
+    - common

@@ -1,0 +1,40 @@
+---
+# =============================================================================
+# Role: backup-server - Konfiguracja serwera backupu
+# =============================================================================
+
+- name: Include storage setup tasks
+  ansible.builtin.include_tasks:
+    file: storage.yml
+    apply:
+      tags:
+        - storage
+  tags:
+    - storage
+
+- name: Include SSH key setup tasks
+  ansible.builtin.include_tasks:
+    file: ssh-keys.yml
+    apply:
+      tags:
+        - ssh-keys
+  tags:
+    - ssh-keys
+
+- name: Include scripts deployment tasks
+  ansible.builtin.include_tasks:
+    file: scripts.yml
+    apply:
+      tags:
+        - scripts
+  tags:
+    - scripts
+
+- name: Include cron jobs setup tasks
+  ansible.builtin.include_tasks:
+    file: cron.yml
+    apply:
+      tags:
+        - cron
+  tags:
+    - cron

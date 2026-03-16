@@ -1,0 +1,42 @@
+---
+# =============================================================================
+# FAZA 4: Auditd Configuration (production nodes)
+# =============================================================================
+# Konfiguracja systemu audytu zgodna z CIS Benchmark
+# Uruchomienie: ansible-playbook playbooks/40-auditd.yml
+# =============================================================================
+
+- name: Auditd Configuration
+  hosts: hardening_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display auditd configuration info
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Configuring System Auditing (auditd)
+          ============================================
+          Host: {{ inventory_hostname }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: auditd
+      tags:
+        - auditd
+
+  post_tasks:
+    - name: Verify auditd is running
+      ansible.builtin.command:
+        cmd: auditctl -s
+      register: audit_status
+      changed_when: false
+
+    - name: Display auditd status
+      ansible.builtin.debug:
+        msg: |
+          Auditd configured on {{ inventory_hostname }}
+          {{ audit_status.stdout }}

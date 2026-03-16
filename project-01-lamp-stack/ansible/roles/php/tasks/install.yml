@@ -1,0 +1,55 @@
+# =============================================================================
+# PHP Role - Installation Tasks
+# =============================================================================
+---
+- name: Install PHP and required modules
+  ansible.builtin.dnf:
+    name: "{{ php.modules }}"
+    state: present
+  register: php_modules_package
+  tags:
+    - php
+    - install
+
+- name: Install PHP-FPM
+  ansible.builtin.dnf:
+    name: php-fpm
+    state: present
+  register: php_fpm_package
+  tags:
+    - php
+    - install
+    - php-fpm
+
+- name: Install MariaDB client (for database connectivity testing)
+  ansible.builtin.dnf:
+    name: mariadb
+    state: present
+  tags:
+    - php
+    - install
+
+- name: Gather installed package facts after PHP tasks
+  ansible.builtin.package_facts:
+    manager: auto
+  tags:
+    - php
+    - install
+
+- name: Set PHP-FPM availability fact
+  ansible.builtin.set_fact:
+    php_fpm_available: "{{ 'php-fpm' in ansible_facts.packages }}"
+  tags:
+    - php
+    - install
+
+- name: Explain PHP skip in check mode on fresh hosts
+  ansible.builtin.debug:
+    msg: "Skipping PHP-FPM service and configuration checks because php-fpm is not installed yet in check mode."
+  when:
+    - ansible_check_mode
+    - not php_fpm_available
+    - php_modules_package.changed or php_fpm_package.changed
+  tags:
+    - php
+    - install

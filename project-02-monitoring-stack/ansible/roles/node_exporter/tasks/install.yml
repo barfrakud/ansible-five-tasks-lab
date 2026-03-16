@@ -1,0 +1,76 @@
+---
+# =============================================================================
+# Node Exporter Installation Tasks
+# =============================================================================
+
+- name: Create Node Exporter system group
+  ansible.builtin.group:
+    name: "{{ node_exporter.group }}"
+    system: true
+    state: present
+
+- name: Create Node Exporter system user
+  ansible.builtin.user:
+    name: "{{ node_exporter.user }}"
+    group: "{{ node_exporter.group }}"
+    system: true
+    shell: /sbin/nologin
+    home: /var/lib/node_exporter
+    create_home: false
+    state: present
+
+- name: Create Node Exporter directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ node_exporter.user }}"
+    group: "{{ node_exporter.group }}"
+    mode: '0755'
+  loop:
+    - "{{ node_exporter.install_dir }}"
+    - "{{ node_exporter.textfile_dir }}"
+
+- name: Check if Node Exporter is already installed
+  ansible.builtin.stat:
+    path: "{{ node_exporter.install_dir }}/node_exporter"
+  register: node_exporter_binary
+
+- name: Download Node Exporter
+  ansible.builtin.get_url:
+    url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter.version }}/node_exporter-{{ node_exporter.version }}.linux-amd64.tar.gz"
+    dest: "/tmp/node_exporter-{{ node_exporter.version }}.tar.gz"
+    mode: '0644'
+  when: not node_exporter_binary.stat.exists
+
+- name: Extract Node Exporter
+  ansible.builtin.unarchive:
+    src: "/tmp/node_exporter-{{ node_exporter.version }}.tar.gz"
+    dest: "/tmp"
+    remote_src: true
+  when: not node_exporter_binary.stat.exists
+
+- name: Copy Node Exporter binary
+  ansible.builtin.copy:
+    src: "/tmp/node_exporter-{{ node_exporter.version }}.linux-amd64/node_exporter"
+    dest: "{{ node_exporter.install_dir }}/node_exporter"
+    owner: "{{ node_exporter.user }}"
+    group: "{{ node_exporter.group }}"
+    mode: '0755'
+    remote_src: true
+  when: not node_exporter_binary.stat.exists
+  notify: Restart Node Exporter
+
+- name: Create symlink for Node Exporter binary
+  ansible.builtin.file:
+    src: "{{ node_exporter.install_dir }}/node_exporter"
+    dest: "/usr/local/bin/node_exporter"
+    state: link
+
+- name: Clean up downloaded files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "/tmp/node_exporter-{{ node_exporter.version }}.tar.gz"
+    - "/tmp/node_exporter-{{ node_exporter.version }}.linux-amd64"
+  when: not node_exporter_binary.stat.exists

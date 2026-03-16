@@ -1,0 +1,61 @@
+---
+# =============================================================================
+# Node Exporters Playbook
+# =============================================================================
+# Wdraża Node Exporter na wszystkich monitorowanych serwerach.
+#
+# Użycie:
+#   ansible-playbook playbooks/node-exporters.yml
+#   ansible-playbook playbooks/node-exporters.yml --limit "node1"
+# =============================================================================
+
+- name: Deploy Node Exporter on all nodes
+  hosts: nodes
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Deploying Node Exporter
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          Role: {{ node_role | default('unknown') }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+  roles:
+    - role: node_exporter
+      tags:
+        - node_exporter
+
+  post_tasks:
+    - name: Wait for Node Exporter to be ready
+      ansible.builtin.wait_for:
+        port: "{{ monitoring_ports.node_exporter }}"
+        host: localhost
+        timeout: 30
+      tags:
+        - verify
+
+    - name: Verify Node Exporter is responding
+      ansible.builtin.uri:
+        url: "http://localhost:{{ monitoring_ports.node_exporter }}/metrics"
+        return_content: false
+        status_code: 200
+      register: node_exporter_check
+      tags:
+        - verify
+
+    - name: Display status
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          Node Exporter deployed on {{ inventory_hostname }}
+          Metrics URL: http://{{ ansible_host }}:{{ monitoring_ports.node_exporter }}/metrics
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always

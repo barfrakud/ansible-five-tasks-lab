@@ -1,0 +1,35 @@
+---
+# =============================================================================
+# Security Server - Konfiguracja firewall
+# =============================================================================
+
+- name: Ensure firewalld is running
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Allow SSH service
+  ansible.posix.firewalld:
+    service: ssh
+    permanent: true
+    state: enabled
+    immediate: true
+
+- name: Open security server ports
+  ansible.posix.firewalld:
+    port: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ firewall_ports }}"
+  when: firewall_ports is defined
+
+- name: Configure rich rules for security server
+  ansible.posix.firewalld:
+    rich_rule: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+  loop: "{{ firewall_rich_rules }}"
+  when: firewall_rich_rules is defined

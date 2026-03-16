@@ -1,0 +1,164 @@
+---
+# =============================================================================
+# Playbook: User Removal (Offboarding)
+# =============================================================================
+# Playbook do usuwania użytkowników (offboarding)
+#
+# Użycie:
+#   # Usuń wszystkich użytkowników z listy removed_users
+#   ansible-playbook playbooks/remove-users.yml
+#
+#   # Usuń konkretnego użytkownika
+#   ansible-playbook playbooks/remove-users.yml -e "target_user=former_employee"
+#
+#   # Dry-run (sprawdź co zostanie usunięte)
+#   ansible-playbook playbooks/remove-users.yml --check --diff
+# =============================================================================
+
+- name: User Offboarding
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  vars_files:
+    - ../vars/users.yml
+  
+  vars:
+    # Jeśli podano target_user, usuń tylko tego użytkownika
+    users_to_remove: >-
+      {{
+        [{'username': target_user, 'state': 'absent', 'remove_home': true, 'backup_home': true}]
+        if target_user is defined
+        else removed_users | default([])
+      }}
+  
+  pre_tasks:
+    - name: Display offboarding information
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          USER OFFBOARDING PROCESS
+          ═══════════════════════════════════════════════════════════════
+          Target Host: {{ inventory_hostname }}
+          Users to remove: {{ users_to_remove | map(attribute='username') | list | join(', ') }}
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+    - name: Confirm user removal (interactive)
+      ansible.builtin.pause:
+        prompt: |
+          
+          WARNING: You are about to remove the following users:
+          {{ users_to_remove | map(attribute='username') | list | join(', ') }}
+          
+          This action will:
+          - Kill all processes owned by these users
+          - Remove user accounts
+          - Optionally backup and remove home directories
+          - Remove sudo configurations
+          
+          Press ENTER to continue or Ctrl+C to abort
+      when: 
+        - not ansible_check_mode
+        - confirm_removal | default(true)
+      tags:
+        - confirm
+
+  tasks:
+    - name: Ensure backup directory exists
+      ansible.builtin.file:
+        path: /var/backups/users
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Backup home directories before removal
+      ansible.builtin.archive:
+        path: "/home/{{ item.username }}"
+        dest: "/var/backups/users/{{ item.username }}_{{ inventory_hostname }}_{{ ansible_date_time.date }}.tar.gz"
+        format: gz
+      loop: "{{ users_to_remove }}"
+      when:
+        - item.backup_home | default(true)
+      ignore_errors: true
+      register: backup_result
+
+    - name: Kill all processes owned by users
+      ansible.builtin.shell: |
+        pkill -9 -u {{ item.username }} || true
+        sleep 2
+      loop: "{{ users_to_remove }}"
+      changed_when: false
+      ignore_errors: true
+
+    - name: Remove user crontabs
+      ansible.builtin.file:
+        path: "/var/spool/cron/{{ item.username }}"
+        state: absent
+      loop: "{{ users_to_remove }}"
+
+    - name: Remove user mail
+      ansible.builtin.file:
+        path: "/var/spool/mail/{{ item.username }}"
+        state: absent
+      loop: "{{ users_to_remove }}"
+
+    - name: Remove sudoers configuration
+      ansible.builtin.file:
+        path: "/etc/sudoers.d/{{ item.username }}"
+        state: absent
+      loop: "{{ users_to_remove }}"
+
+    - name: Remove user accounts
+      ansible.builtin.user:
+        name: "{{ item.username }}"
+        state: absent
+        remove: "{{ item.remove_home | default(true) }}"
+        force: true
+      loop: "{{ users_to_remove }}"
+      register: user_removal
+
+    - name: Log user removal for audit
+      ansible.builtin.lineinfile:
+        path: /var/log/user_management.log
+        line: "{{ ansible_date_time.iso8601 }} - OFFBOARDING: User '{{ item.username }}' removed from {{ inventory_hostname }} by Ansible (backup: {{ item.backup_home | default(true) }})"
+        create: true
+        mode: '0600'
+      loop: "{{ users_to_remove }}"
+
+  post_tasks:
+    - name: Display offboarding summary
+      ansible.builtin.debug:
+        msg: |
+          ═══════════════════════════════════════════════════════════════
+          OFFBOARDING COMPLETE
+          ═══════════════════════════════════════════════════════════════
+          Host: {{ inventory_hostname }}
+          Users removed: {{ users_to_remove | map(attribute='username') | list | join(', ') }}
+          Backups location: /var/backups/users/
+          Audit log: /var/log/user_management.log
+          ═══════════════════════════════════════════════════════════════
+      tags:
+        - always
+
+    - name: Verify users are removed
+      ansible.builtin.shell: |
+        for user in {{ users_to_remove | map(attribute='username') | join(' ') }}; do
+          if id "$user" &>/dev/null; then
+            echo "WARNING: User $user still exists!"
+          else
+            echo "OK: User $user removed successfully"
+          fi
+        done
+      register: verify_removal
+      changed_when: false
+      tags:
+        - verify
+
+    - name: Show verification results
+      ansible.builtin.debug:
+        msg: "{{ verify_removal.stdout_lines }}"
+      tags:
+        - verify

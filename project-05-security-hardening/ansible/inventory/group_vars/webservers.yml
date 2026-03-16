@@ -1,0 +1,77 @@
+# =============================================================================
+# Zmienne hardeningu dla Web Servers (node1)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Firewall Configuration
+# -----------------------------------------------------------------------------
+firewall_zone: public
+
+firewall_services:
+  - ssh
+  - http
+  - https
+
+firewall_ports:
+  - 9100/tcp   # node_exporter
+  - 9117/tcp   # apache_exporter
+
+firewall_rich_rules:
+  # SSH rate limiting
+  - 'rule family="ipv4" service name="ssh" limit value="10/m" accept'
+  # node_exporter tylko z monitoring server
+  - 'rule family="ipv4" source address="10.28.0.203" port port="9100" protocol="tcp" accept'
+  # Promtail → Loki
+  - 'rule family="ipv4" source address="10.28.0.205" port port="9080" protocol="tcp" accept'
+
+# -----------------------------------------------------------------------------
+# SELinux Booleans dla Apache
+# -----------------------------------------------------------------------------
+selinux_booleans:
+  - name: httpd_can_network_connect_db
+    state: true
+    persistent: true
+  - name: httpd_can_network_connect
+    state: true
+    persistent: true
+  - name: httpd_unified
+    state: true
+    persistent: true
+
+# -----------------------------------------------------------------------------
+# Apache Hardening
+# -----------------------------------------------------------------------------
+apache_hardening:
+  # Security headers
+  server_tokens: Prod
+  server_signature: "Off"
+  trace_enable: "Off"
+  
+  # Timeout
+  timeout: 60
+  keep_alive_timeout: 5
+  
+  # Limits
+  limit_request_body: 10485760  # 10MB
+  limit_request_fields: 50
+  limit_request_field_size: 8190
+  limit_request_line: 8190
+
+# -----------------------------------------------------------------------------
+# Paths do backupu logów
+# -----------------------------------------------------------------------------
+log_paths:
+  - /var/log/secure
+  - /var/log/messages
+  - /var/log/audit/audit.log
+  - /var/log/httpd/access_log
+  - /var/log/httpd/error_log
+
+# -----------------------------------------------------------------------------
+# AIDE - dodatkowe ścieżki do monitorowania
+# -----------------------------------------------------------------------------
+aide_watch_paths:
+  - /var/www
+  - /etc/httpd
+  - /etc/php.d
+  - /etc/php-fpm.d

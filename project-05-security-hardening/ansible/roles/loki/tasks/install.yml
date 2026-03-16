@@ -1,0 +1,63 @@
+---
+# =============================================================================
+# Loki SIEM - Installation
+# =============================================================================
+
+- name: Create loki user
+  ansible.builtin.user:
+    name: loki
+    system: true
+    shell: /sbin/nologin
+    home: "{{ loki.data_dir }}"
+    create_home: false
+
+- name: Create Loki directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: loki
+    group: loki
+    mode: '0755'
+  loop:
+    - "{{ loki.install_dir }}"
+    - "{{ loki.data_dir }}"
+    - "{{ loki.config_dir }}"
+    - "{{ loki.storage.chunks_directory }}"
+    - "{{ loki.storage.rules_directory }}"
+
+- name: Check if Loki is already installed
+  ansible.builtin.stat:
+    path: "{{ loki.install_dir }}/loki-linux-amd64"
+  register: loki_binary
+
+- name: Download Loki
+  ansible.builtin.get_url:
+    url: "https://github.com/grafana/loki/releases/download/v{{ loki.version }}/loki-linux-amd64.zip"
+    dest: /tmp/loki-linux-amd64.zip
+    mode: '0644'
+  when: not loki_binary.stat.exists
+
+- name: Extract Loki
+  ansible.builtin.unarchive:
+    src: /tmp/loki-linux-amd64.zip
+    dest: "{{ loki.install_dir }}"
+    remote_src: true
+    owner: loki
+    group: loki
+  when: not loki_binary.stat.exists
+
+- name: Make Loki executable
+  ansible.builtin.file:
+    path: "{{ loki.install_dir }}/loki-linux-amd64"
+    mode: '0755'
+
+- name: Create symlink for Loki binary
+  ansible.builtin.file:
+    src: "{{ loki.install_dir }}/loki-linux-amd64"
+    dest: /usr/local/bin/loki
+    state: link
+
+- name: Clean up downloaded archive
+  ansible.builtin.file:
+    path: /tmp/loki-linux-amd64.zip
+    state: absent

@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# FAZA 2: OpenSCAP Installation (all nodes)
+# =============================================================================
+# Instalacja OpenSCAP na wszystkich serwerach
+# Uruchomienie: ansible-playbook playbooks/20-openscap-install.yml
+# =============================================================================
+
+- name: OpenSCAP Installation
+  hosts: compliance_targets
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display installation information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Installing OpenSCAP Compliance Scanner
+          ============================================
+          Host: {{ inventory_hostname }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: openscap
+      tags:
+        - openscap
+
+  post_tasks:
+    - name: Display OpenSCAP installation status
+      ansible.builtin.debug:
+        msg: |
+          OpenSCAP installed on {{ inventory_hostname }}
+          Available profiles:
+          - CIS Benchmark: {{ compliance.openscap.profile_cis }}
+          - NIST SP 800-53: {{ compliance.openscap.profile_nist }}
+          
+          To run a scan:
+          ansible-playbook playbooks/21-openscap-scan.yml

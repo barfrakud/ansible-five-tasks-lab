@@ -1,0 +1,27 @@
+# =============================================================================
+# OpenSCAP Compliance Scan Summary
+# =============================================================================
+# Host: {{ ansible_hostname }}
+# Date: {{ scan_date }}
+# =============================================================================
+
+## CIS Benchmark Scan
+Exit Code: {{ oscap_cis_result.rc | default('N/A') }}
+Status: {{ 'PASS' if oscap_cis_result.rc == 0 else 'SOME FAILURES' if oscap_cis_result.rc == 2 else 'ERROR' }}
+Report: {{ compliance.openscap.results_dir }}/cis-report-{{ scan_date }}.html
+
+## NIST SP 800-53 Scan
+Exit Code: {{ oscap_nist_result.rc | default('N/A') }}
+Status: {{ 'PASS' if oscap_nist_result.rc == 0 else 'SOME FAILURES' if oscap_nist_result.rc == 2 else 'ERROR' }}
+Report: {{ compliance.openscap.results_dir }}/nist-report-{{ scan_date }}.html
+
+## Exit Code Reference
+- 0: All rules passed
+- 1: Error during evaluation
+- 2: Some rules failed (normal for first scan)
+
+## Next Steps
+1. Review HTML reports in browser
+2. Identify failed rules
+3. Apply remediation playbooks
+4. Re-scan to verify compliance

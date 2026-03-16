@@ -1,0 +1,24 @@
+---
+# =============================================================================
+# Role: ssh - Main Tasks
+# =============================================================================
+# Punkt wejścia dla roli SSH hardening
+# =============================================================================
+
+- name: Include SSH installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - ssh
+    - install
+
+- name: Include SSH configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  tags:
+    - ssh
+    - configure
+
+- name: Include SSH banner tasks
+  ansible.builtin.include_tasks: banner.yml
+  tags:
+    - ssh
+    - banner

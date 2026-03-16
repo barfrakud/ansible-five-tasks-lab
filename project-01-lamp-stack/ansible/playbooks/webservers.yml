@@ -1,0 +1,95 @@
+# =============================================================================
+# LAMP Stack - Web Servers Playbook
+# =============================================================================
+# This playbook deploys Apache and PHP on web servers only
+# =============================================================================
+# Usage:
+#   ansible-playbook playbooks/webservers.yml
+#   ansible-playbook playbooks/webservers.yml --tags "apache"
+#   ansible-playbook playbooks/webservers.yml --tags "php"
+# =============================================================================
+---
+- name: Deploy Web Servers (Apache + PHP)
+  hosts: webservers
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+
+  pre_tasks:
+    - name: Display deployment information
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Web Server Deployment
+          ============================================
+          Target Host: {{ inventory_hostname }}
+          IP Address: {{ ansible_host }}
+          OS: {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+          ============================================
+      tags:
+        - always
+
+  roles:
+    - role: common
+      tags:
+        - common
+    - role: apache
+      tags:
+        - apache
+    - role: php
+      tags:
+        - php
+
+  post_tasks:
+    - name: Verify Apache is running
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/"
+        return_content: false
+        status_code: 200
+      register: apache_check
+      ignore_errors: true
+      tags:
+        - verify
+
+    - name: Display Apache verification result
+      ansible.builtin.debug:
+        msg: "Apache is responding on http://{{ ansible_host }}/"
+      when: apache_check is succeeded
+      tags:
+        - verify
+
+    - name: Verify PHP is working
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}/info.php"
+        return_content: true
+        status_code: 200
+      register: php_check
+      ignore_errors: true
+      tags:
+        - verify
+
+    - name: Display PHP verification result
+      ansible.builtin.debug:
+        msg: "PHP is working - info.php is accessible"
+      when: php_check is succeeded and 'PHP Version' in php_check.content
+      tags:
+        - verify
+
+    - name: Display deployment summary
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Web Server Deployment Complete!
+          ============================================
+          
+          URLs:
+          - Home: http://{{ ansible_host }}/
+          - PHP Info: http://{{ ansible_host }}/info.php
+          - DB Test: http://{{ ansible_host }}/db-test.php
+          
+          VirtualHost: http://webapp.lab.local
+          
+          ============================================
+      tags:
+        - always

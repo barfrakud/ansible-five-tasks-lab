@@ -1,0 +1,48 @@
+---
+# =============================================================================
+# Kernel Hardening - sysctl security parameters
+# =============================================================================
+
+- name: Install required packages
+  ansible.builtin.dnf:
+    name:
+      - procps-ng
+    state: present
+
+- name: Create sysctl security configuration
+  ansible.builtin.template:
+    src: 99-security.conf.j2
+    dest: /etc/sysctl.d/99-security.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Apply sysctl settings
+
+- name: Disable unnecessary kernel modules
+  ansible.builtin.template:
+    src: disable-modules.conf.j2
+    dest: /etc/modprobe.d/disable-modules.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Blacklist unnecessary filesystems
+  ansible.builtin.template:
+    src: blacklist-filesystems.conf.j2
+    dest: /etc/modprobe.d/blacklist-filesystems.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Restrict core dumps
+  ansible.builtin.lineinfile:
+    path: /etc/security/limits.conf
+    line: "* hard core 0"
+    state: present
+
+- name: Disable core dumps in sysctl
+  ansible.builtin.lineinfile:
+    path: /etc/sysctl.d/99-security.conf
+    line: "fs.suid_dumpable = 0"
+    state: present
+  notify: Apply sysctl settings

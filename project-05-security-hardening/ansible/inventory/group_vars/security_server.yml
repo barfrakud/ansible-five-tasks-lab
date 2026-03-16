@@ -1,0 +1,145 @@
+# =============================================================================
+# Zmienne dla Security Server (node5)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Loki SIEM Configuration
+# -----------------------------------------------------------------------------
+loki:
+  version: "2.9.3"
+  install_dir: /opt/loki
+  data_dir: /var/lib/loki
+  config_dir: /etc/loki
+  
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+  
+  # Retention
+  retention_period: "720h"  # 30 dni
+  
+  # Storage
+  storage:
+    chunks_directory: /var/lib/loki/chunks
+    rules_directory: /var/lib/loki/rules
+    
+  # Schema
+  schema_version: v11
+  index_prefix: index_
+  index_period: 24h
+
+# -----------------------------------------------------------------------------
+# Wazuh Manager Configuration
+# -----------------------------------------------------------------------------
+wazuh:
+  version: "4.7.2"
+  manager_ip: "10.28.0.205"
+  
+  # Ports
+  agent_port: 1514
+  registration_port: 1515
+  api_port: 55000
+  cluster_port: 1516
+  
+  # Directories
+  install_dir: /var/ossec
+  config_dir: /var/ossec/etc
+  log_dir: /var/ossec/logs
+  rules_dir: /var/ossec/ruleset/rules
+  
+  # API
+  api_user: wazuh
+  api_protocol: https
+  
+  # Cluster (single node)
+  cluster_enabled: false
+  
+  # Vulnerability detection
+  vulnerability_detection: true
+  
+  # File integrity monitoring
+  fim_enabled: true
+  fim_frequency: 43200  # 12 hours
+  
+  # Rootcheck
+  rootcheck_enabled: true
+  rootcheck_frequency: 43200
+
+# -----------------------------------------------------------------------------
+# Grafana Security Configuration
+# -----------------------------------------------------------------------------
+grafana:
+  version: "10.2.3"
+  http_port: 3000
+  
+  # Admin
+  admin_user: admin
+  # Password w vault/secrets.yml
+  
+  # Security
+  disable_gravatar: true
+  cookie_secure: true
+  cookie_samesite: strict
+  
+  # Alerting
+  unified_alerting: true
+  
+  # Datasources
+  datasources:
+    - name: Loki
+      type: loki
+      url: http://localhost:3100
+      is_default: true
+    - name: Prometheus
+      type: prometheus
+      url: http://10.28.0.203:9090
+      is_default: false
+
+# -----------------------------------------------------------------------------
+# Alertmanager Configuration
+# -----------------------------------------------------------------------------
+alertmanager:
+  version: "0.26.0"
+  install_dir: /opt/alertmanager
+  config_dir: /etc/alertmanager
+  data_dir: /var/lib/alertmanager
+  
+  http_port: 9093
+  cluster_port: 9094
+  
+  # Routing
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  
+  # Receivers
+  receivers:
+    - name: default
+      email_configs:
+        - to: security@lab.local
+          from: alertmanager@lab.local
+          smarthost: localhost:1025
+          require_tls: false
+
+# -----------------------------------------------------------------------------
+# Firewall Rules dla Security Server
+# -----------------------------------------------------------------------------
+firewall_services:
+  - ssh
+
+firewall_ports:
+  - 3100/tcp   # Loki
+  - 1514/tcp   # Wazuh Agent
+  - 1514/udp   # Wazuh Agent
+  - 1515/tcp   # Wazuh Registration
+  - 55000/tcp  # Wazuh API
+  - 3000/tcp   # Grafana
+  - 9093/tcp   # Alertmanager
+  - 9100/tcp   # node_exporter
+
+firewall_rich_rules:
+  # Loki - tylko z sieci lab
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="3100" protocol="tcp" accept'
+  # Wazuh - tylko z sieci lab
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="1514" protocol="tcp" accept'
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="1514" protocol="udp" accept'
+  - 'rule family="ipv4" source address="10.28.0.0/24" port port="1515" protocol="tcp" accept'

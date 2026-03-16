@@ -1,0 +1,47 @@
+---
+# =============================================================================
+# Playbook: Setup Backup Server
+# =============================================================================
+# Konfiguruje dedykowany serwer backupu
+# =============================================================================
+
+- name: Setup Backup Server
+  hosts: backup_server
+  become: true
+  gather_facts: true
+  vars_files:
+    - ../vault/secrets.yml
+    
+  pre_tasks:
+    - name: Verify this is the backup server
+      ansible.builtin.assert:
+        that:
+          - backup_role == 'server'
+        fail_msg: "This playbook should only run on backup_server group"
+        
+  roles:
+    - role: common
+      tags: common
+    - role: backup-server
+      tags: backup-server
+      
+  post_tasks:
+    - name: Display backup server information
+      ansible.builtin.debug:
+        msg: |
+          ========================================
+          Backup Server Ready!
+          ========================================
+          Host: {{ inventory_hostname }} ({{ ansible_host }})
+          Backup Root: {{ backup_root }}
+          User: {{ backup_user }}
+          
+          Storage:
+          - Daily: {{ backup_storage.daily }}
+          - Weekly: {{ backup_storage.weekly }}
+          - Monthly: {{ backup_storage.monthly }}
+          - Databases: {{ backup_storage.databases }}
+          
+          Scripts: {{ backup_scripts_dir }}
+          Logs: {{ backup_log_dir }}
+          ========================================

@@ -1,0 +1,37 @@
+# =============================================================================
+# PHP Role - PHP-FPM Configuration Tasks
+# =============================================================================
+---
+- name: Configure PHP-FPM www pool
+  ansible.builtin.template:
+    src: www.conf.j2
+    dest: /etc/php-fpm.d/www.conf
+    owner: root
+    group: root
+    mode: '0644'
+    backup: true
+  notify: Restart PHP-FPM
+  tags:
+    - php
+    - php-fpm
+
+- name: Ensure PHP-FPM is started and enabled
+  ansible.builtin.systemd:
+    name: php-fpm
+    state: started
+    enabled: true
+  when: php_fpm_available | default(true)
+  tags:
+    - php
+    - php-fpm
+
+- name: Ensure PHP-FPM socket directory exists
+  ansible.builtin.file:
+    path: /run/php-fpm
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  tags:
+    - php
+    - php-fpm

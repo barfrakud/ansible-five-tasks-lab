@@ -1,0 +1,32 @@
+---
+# =============================================================================
+# Role: password-policy - Default Variables
+# =============================================================================
+# Domyślne wartości zmiennych dla roli polityki haseł
+# =============================================================================
+
+# Domyślna polityka haseł (może być nadpisana w group_vars)
+password_policy_defaults:
+  # Minimalna długość hasła
+  min_length: 12
+  
+  # Wymagane klasy znaków
+  min_class: 3
+  
+  # Maksymalny wiek hasła (dni)
+  max_age: 90
+  
+  # Minimalny wiek hasła (dni)
+  min_age: 1
+  
+  # Ostrzeżenie przed wygaśnięciem (dni)
+  warn_age: 7
+  
+  # Pamiętaj ostatnie N haseł
+  remember: 5
+  
+  # Blokada konta
+  fail_lock:
+    deny: 5
+    unlock_time: 900
+    fail_interval: 900

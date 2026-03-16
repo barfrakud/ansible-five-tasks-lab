@@ -1,0 +1,22 @@
+---
+# =============================================================================
+# Role: users - Group Creation Tasks
+# =============================================================================
+# Tworzenie grup systemowych dla użytkowników
+# =============================================================================
+
+- name: Create user groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    state: present
+  loop: "{{ user_groups }}"
+  when: user_groups is defined
+
+- name: Display created groups
+  ansible.builtin.debug:
+    msg: "Group '{{ item.name }}' (GID: {{ item.gid }}) ensured"
+  loop: "{{ user_groups }}"
+  when: 
+    - user_groups is defined
+    - ansible_verbosity >= 1

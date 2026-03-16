@@ -1,0 +1,63 @@
+# =============================================================================
+# MariaDB Server Configuration
+# =============================================================================
+# Managed by Ansible - Do not edit manually
+# =============================================================================
+
+[mysqld]
+# Basic Settings
+datadir=/var/lib/mysql
+socket=/var/lib/mysql/mysql.sock
+log-error=/var/log/mariadb/mariadb.log
+pid-file=/run/mariadb/mariadb.pid
+
+# Network Settings
+bind-address = {{ mariadb.bind_address }}
+port = {{ mariadb.port }}
+
+# Character Set
+character-set-server = {{ mariadb.character_set }}
+collation-server = {{ mariadb.collation }}
+init_connect = 'SET NAMES {{ mariadb.character_set }}'
+
+# InnoDB Settings
+innodb_buffer_pool_size = {{ mariadb.innodb_buffer_pool_size }}
+innodb_log_file_size = {{ mariadb.innodb_log_file_size }}
+innodb_file_per_table = {{ 'ON' if mariadb.innodb_file_per_table else 'OFF' }}
+innodb_flush_log_at_trx_commit = 1
+innodb_flush_method = O_DIRECT
+
+# Connection Settings
+max_connections = {{ mariadb.max_connections }}
+wait_timeout = {{ mariadb.wait_timeout }}
+interactive_timeout = {{ mariadb.interactive_timeout }}
+max_allowed_packet = 64M
+
+# Query Cache (disabled in MariaDB 10.4+)
+query_cache_type = {{ mariadb.query_cache_type }}
+query_cache_size = {{ mariadb.query_cache_size }}
+
+# Temporary Tables
+tmp_table_size = 64M
+max_heap_table_size = 64M
+
+# Security
+local_infile = {{ 'ON' if mariadb.local_infile else 'OFF' }}
+symbolic-links = 0
+
+{% if mariadb.slow_query_log %}
+# Slow Query Log
+slow_query_log = 1
+slow_query_log_file = {{ mariadb.slow_query_log_file }}
+long_query_time = {{ mariadb.long_query_time }}
+log_queries_not_using_indexes = 1
+{% endif %}
+
+# Binary Logging (for replication, optional)
+# log_bin = /var/log/mariadb/mariadb-bin
+# expire_logs_days = 7
+# max_binlog_size = 100M
+
+[mysqld_safe]
+log-error=/var/log/mariadb/mariadb.log
+pid-file=/run/mariadb/mariadb.pid

@@ -1,0 +1,39 @@
+# =============================================================================
+# Apache Role - Main Tasks
+# =============================================================================
+---
+- name: Include Apache installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - apache
+    - install
+
+- name: Include Apache configuration tasks
+  ansible.builtin.include_tasks: configure.yml
+  when: apache_available | default(true)
+  tags:
+    - apache
+    - configure
+
+- name: Include VirtualHost configuration tasks
+  ansible.builtin.include_tasks: vhosts.yml
+  when: apache_available | default(true)
+  tags:
+    - apache
+    - vhosts
+
+- name: Include SELinux configuration tasks
+  ansible.builtin.include_tasks: selinux.yml
+  when: apache_available | default(true)
+  tags:
+    - apache
+    - selinux
+    - security
+
+- name: Include firewall configuration tasks
+  ansible.builtin.include_tasks: firewall.yml
+  when: apache_available | default(true)
+  tags:
+    - apache
+    - firewall
+    - security

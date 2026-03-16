@@ -1,0 +1,50 @@
+# =============================================================================
+# Apache Role - Installation Tasks
+# =============================================================================
+---
+- name: Install Apache HTTP Server
+  ansible.builtin.dnf:
+    name:
+      - httpd
+      - httpd-tools
+      - mod_ssl
+    state: present
+  register: apache_package
+  tags:
+    - apache
+    - install
+
+- name: Gather installed package facts after Apache task
+  ansible.builtin.package_facts:
+    manager: auto
+  tags:
+    - apache
+    - install
+
+- name: Set Apache availability fact
+  ansible.builtin.set_fact:
+    apache_available: "{{ 'httpd' in ansible_facts.packages }}"
+  tags:
+    - apache
+    - install
+
+- name: Explain Apache skip in check mode on fresh hosts
+  ansible.builtin.debug:
+    msg: "Skipping Apache service and configuration checks because httpd is not installed yet in check mode."
+  when:
+    - ansible_check_mode
+    - not apache_available
+    - apache_package.changed
+  tags:
+    - apache
+    - install
+
+- name: Ensure Apache is started and enabled
+  ansible.builtin.systemd:
+    name: httpd
+    state: started
+    enabled: true
+  when: apache_available
+  tags:
+    - apache
+    - install

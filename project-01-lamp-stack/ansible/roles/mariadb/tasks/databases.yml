@@ -1,0 +1,38 @@
+# =============================================================================
+# MariaDB Role - Database and User Creation Tasks
+# =============================================================================
+---
+- name: Create application databases
+  community.mysql.mysql_db:
+    name: "{{ item.name }}"
+    encoding: "{{ item.encoding | default('utf8mb4') }}"
+    collation: "{{ item.collation | default('utf8mb4_unicode_ci') }}"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  loop: "{{ databases }}"
+  tags:
+    - mariadb
+    - databases
+
+- name: Create application database users
+  community.mysql.mysql_user:
+    name: "{{ item.name }}"
+    host: "{{ item.host }}"
+    password: "{{ vault_db_passwords[item.name] }}"
+    priv: "{{ item.priv }}"
+    state: present
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  loop: "{{ db_users }}"
+  no_log: true  # Hide password from logs
+  tags:
+    - mariadb
+    - databases
+    - users
+
+- name: Flush privileges
+  community.mysql.mysql_query:
+    query: "FLUSH PRIVILEGES"
+    login_unix_socket: /var/lib/mysql/mysql.sock
+  tags:
+    - mariadb
+    - databases

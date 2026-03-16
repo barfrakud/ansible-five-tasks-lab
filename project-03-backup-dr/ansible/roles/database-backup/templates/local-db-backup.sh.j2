@@ -1,0 +1,132 @@
+#!/bin/bash
+# =============================================================================
+# Local Database Backup Script
+# =============================================================================
+# Wykonuje lokalny backup baz danych MariaDB/MySQL
+# Uruchamiany na serwerze bazy danych (node2)
+# Backup server (node4) pobiera pliki przez rsync
+# Generowany przez Ansible - nie edytuj ręcznie
+# =============================================================================
+
+set -euo pipefail
+
+# -----------------------------------------------------------------------------
+# Konfiguracja
+# -----------------------------------------------------------------------------
+BACKUP_ROOT="{{ backup_root }}/databases"
+LOG_DIR="{{ backup_log_dir }}"
+LOG_FILE="${LOG_DIR}/db-backup-$(date +%Y%m%d).log"
+DATE=$(date +%Y%m%d_%H%M%S)
+RETENTION_DAYS={{ db_backup_retention.daily | default(7) }}
+
+# Konfiguracja bazy danych (localhost)
+DB_USER="{{ db_backup.user | default('backup_user') }}"
+DB_SOCKET="/var/lib/mysql/mysql.sock"
+MY_CNF="/home/{{ backup_user }}/.my.cnf"
+
+# Bazy danych do backupu
+DATABASES=(
+{% for db in backup_databases | default([]) %}
+    "{{ db }}"
+{% endfor %}
+)
+
+# Opcje mysqldump
+MYSQLDUMP_OPTS=(
+{% for opt in db_backup.mysqldump_options | default(['--single-transaction', '--routines', '--triggers']) %}
+    "{{ opt }}"
+{% endfor %}
+)
+
+# -----------------------------------------------------------------------------
+# Funkcje
+# -----------------------------------------------------------------------------
+log() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] $1" | tee -a "$LOG_FILE"
+}
+
+log_error() {
+    echo "[$(date '+%Y-%m-%d %H:%M:%S')] ERROR: $1" | tee -a "$LOG_FILE" >&2
+}
+
+backup_database() {
+    local db_name=$1
+    local backup_file="${BACKUP_ROOT}/${db_name}/${db_name}_${DATE}.sql.gz"
+    
+    log "Backing up database: ${db_name}"
+    
+    # Utwórz katalog dla bazy
+    mkdir -p "${BACKUP_ROOT}/${db_name}"
+    
+    # Dump z kompresją (lokalnie przez socket)
+    if mysqldump \
+        --defaults-file="${MY_CNF}" \
+        --socket="${DB_SOCKET}" \
+        "${MYSQLDUMP_OPTS[@]}" \
+        "${db_name}" 2>> "$LOG_FILE" | gzip > "${backup_file}"; then
+        
+        # Weryfikacja
+        local file_size=$(stat -c%s "${backup_file}" 2>/dev/null || echo 0)
+        if [ "$file_size" -gt 0 ]; then
+            log "  Success: ${backup_file} ($(numfmt --to=iec ${file_size}))"
+            
+            # Aktualizuj link 'latest'
+            ln -sf "${backup_file}" "${BACKUP_ROOT}/${db_name}/${db_name}_latest.sql.gz"
+            
+            # Ustaw uprawnienia dla backup usera (rsync)
+            chown {{ backup_user }}:{{ backup_group }} "${backup_file}"
+            chmod 640 "${backup_file}"
+            
+            return 0
+        else
+            log_error "Backup file is empty: ${backup_file}"
+            rm -f "${backup_file}"
+            return 1
+        fi
+    else
+        log_error "mysqldump failed for ${db_name}"
+        rm -f "${backup_file}"
+        return 1
+    fi
+}
+
+cleanup_old_backups() {
+    log "Cleaning up old database backups (retention: ${RETENTION_DAYS} days)"
+    find "${BACKUP_ROOT}" -name "*.sql.gz" -mtime +${RETENTION_DAYS} -delete 2>/dev/null || true
+}
+
+# -----------------------------------------------------------------------------
+# Main
+# -----------------------------------------------------------------------------
+log "=========================================="
+log "Starting local database backup"
+log "Host: $(hostname)"
+log "=========================================="
+
+# Utwórz katalogi
+mkdir -p "$LOG_DIR" "$BACKUP_ROOT"
+
+# Sprawdź połączenie z bazą (lokalnie)
+if ! mysql --defaults-file="${MY_CNF}" --socket="${DB_SOCKET}" -e "SELECT 1" &>/dev/null; then
+    log_error "Cannot connect to local database"
+    exit 1
+fi
+
+log "Connected to database successfully"
+
+# Backup każdej bazy
+errors=0
+for db in "${DATABASES[@]}"; do
+    if ! backup_database "$db"; then
+        ((errors++))
+    fi
+done
+
+# Cleanup starych backupów
+cleanup_old_backups
+
+log "=========================================="
+log "Database backup completed (errors: ${errors})"
+log "=========================================="
+
+exit $errors

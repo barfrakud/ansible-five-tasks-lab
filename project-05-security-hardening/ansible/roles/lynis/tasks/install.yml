@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# Lynis - Installation
+# =============================================================================
+
+- name: Install EPEL repository (required for Lynis)
+  ansible.builtin.dnf:
+    name: epel-release
+    state: present
+
+- name: Install Lynis
+  ansible.builtin.dnf:
+    name: lynis
+    state: present
+    enablerepo: epel
+
+- name: Create Lynis log directory
+  ansible.builtin.file:
+    path: "{{ compliance.lynis.log_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Create Lynis report directory
+  ansible.builtin.file:
+    path: "{{ compliance.lynis.report_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+
+- name: Verify Lynis installation
+  ansible.builtin.command:
+    cmd: lynis --version
+  register: lynis_version
+  changed_when: false
+
+- name: Display Lynis version
+  ansible.builtin.debug:
+    msg: "Lynis version: {{ lynis_version.stdout }}"

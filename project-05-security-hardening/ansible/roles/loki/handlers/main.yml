@@ -1,0 +1,13 @@
+---
+# =============================================================================
+# Loki - Handlers
+# =============================================================================
+
+- name: Reload systemd
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart Loki
+  ansible.builtin.systemd:
+    name: loki
+    state: restarted

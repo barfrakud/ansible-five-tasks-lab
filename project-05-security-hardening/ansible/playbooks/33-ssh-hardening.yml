@@ -1,0 +1,52 @@
+---
+# =============================================================================
+# FAZA 3: SSH Hardening (all nodes)
+# =============================================================================
+# Hardening SSH zgodny z CIS Benchmark
+# Uruchomienie: ansible-playbook playbooks/33-ssh-hardening.yml
+# =============================================================================
+
+- name: SSH Hardening
+  hosts: all
+  become: true
+  gather_facts: true
+  
+  pre_tasks:
+    - name: Display SSH hardening info
+      ansible.builtin.debug:
+        msg: |
+          ============================================
+          Applying SSH Hardening
+          ============================================
+          Host: {{ inventory_hostname }}
+          Root Login: {{ ssh.permit_root_login }}
+          Password Auth: {{ ssh.password_authentication }}
+          ============================================
+      tags:
+        - always
+        
+    - name: Backup current sshd_config
+      ansible.builtin.copy:
+        src: /etc/ssh/sshd_config
+        dest: /etc/ssh/sshd_config.backup
+        remote_src: true
+        mode: '0600'
+
+  roles:
+    - role: ssh-hardening
+      tags:
+        - ssh-hardening
+
+  post_tasks:
+    - name: Verify SSH configuration
+      ansible.builtin.command:
+        cmd: sshd -T
+      register: sshd_config
+      changed_when: false
+
+    - name: Display SSH hardening status
+      ansible.builtin.debug:
+        msg: |
+          SSH hardening applied on {{ inventory_hostname }}
+          PermitRootLogin: {{ sshd_config.stdout_lines | select('search', 'permitrootlogin') | first | default('not found') }}
+          PasswordAuthentication: {{ sshd_config.stdout_lines | select('search', 'passwordauthentication') | first | default('not found') }}

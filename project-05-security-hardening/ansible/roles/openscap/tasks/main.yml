@@ -1,0 +1,17 @@
+---
+# =============================================================================
+# OpenSCAP - Compliance Scanner
+# =============================================================================
+
+- name: Include installation tasks
+  ansible.builtin.include_tasks: install.yml
+  tags:
+    - openscap
+    - install
+
+- name: Include scan tasks
+  ansible.builtin.include_tasks: scan.yml
+  tags:
+    - openscap
+    - scan
+  when: openscap_run_scan | default(false)

@@ -1,0 +1,15 @@
+---
+# =============================================================================
+# Role: database-backup - Konfiguracja backupu bazy danych
+# =============================================================================
+
+- name: Include MariaDB backup user setup
+  ansible.builtin.include_tasks: mariadb-user.yml
+  when: db_backup.type | default('mariadb') == 'mariadb'
+  tags:
+    - mariadb-user
+
+- name: Include local backup script
+  ansible.builtin.include_tasks: local-backup.yml
+  tags:
+    - local-backup

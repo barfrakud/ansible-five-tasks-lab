@@ -1,0 +1,84 @@
+---
+# =============================================================================
+# Apache Exporter - Eksporter metryk Apache dla Prometheus
+# =============================================================================
+# Wymaga: Apache z włączonym mod_status (konfigurowane w project-01)
+# =============================================================================
+
+- name: Create prometheus system group
+  ansible.builtin.group:
+    name: prometheus
+    system: true
+    state: present
+
+- name: Create prometheus system user
+  ansible.builtin.user:
+    name: prometheus
+    group: prometheus
+    system: true
+    shell: /sbin/nologin
+    create_home: false
+    state: present
+
+- name: Check if Apache Exporter is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/apache_exporter
+  register: apache_exporter_binary
+
+- name: Download Apache Exporter
+  ansible.builtin.get_url:
+    url: "https://github.com/Lusitaniae/apache_exporter/releases/download/v{{ exporter_versions.apache_exporter }}/apache_exporter-{{ exporter_versions.apache_exporter }}.linux-amd64.tar.gz"
+    dest: /tmp/apache_exporter.tar.gz
+    mode: '0644'
+  when: not apache_exporter_binary.stat.exists
+
+- name: Extract Apache Exporter
+  ansible.builtin.unarchive:
+    src: /tmp/apache_exporter.tar.gz
+    dest: /tmp
+    remote_src: true
+  when: not apache_exporter_binary.stat.exists
+
+- name: Install Apache Exporter binary
+  ansible.builtin.copy:
+    src: "/tmp/apache_exporter-{{ exporter_versions.apache_exporter }}.linux-amd64/apache_exporter"
+    dest: /usr/local/bin/apache_exporter
+    owner: root
+    group: root
+    mode: '0755'
+    remote_src: true
+  when: not apache_exporter_binary.stat.exists
+  notify: Restart apache_exporter
+
+- name: Create Apache Exporter systemd service
+  ansible.builtin.template:
+    src: apache_exporter.service.j2
+    dest: /etc/systemd/system/apache_exporter.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - Reload systemd
+    - Restart apache_exporter
+
+- name: Configure firewall for Apache Exporter
+  ansible.posix.firewalld:
+    port: "{{ monitoring_ports.apache_exporter }}/tcp"
+    permanent: true
+    immediate: true
+    state: enabled
+
+- name: Start and enable Apache Exporter
+  ansible.builtin.systemd:
+    name: apache_exporter
+    state: started
+    enabled: true
+    daemon_reload: true
+
+- name: Cleanup downloaded files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/apache_exporter.tar.gz
+    - "/tmp/apache_exporter-{{ exporter_versions.apache_exporter }}.linux-amd64"

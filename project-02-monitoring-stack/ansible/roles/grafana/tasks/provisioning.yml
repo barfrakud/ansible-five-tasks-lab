@@ -1,0 +1,50 @@
+---
+# =============================================================================
+# Grafana Provisioning Tasks
+# =============================================================================
+
+- name: Configure Prometheus datasource
+  ansible.builtin.template:
+    src: datasources.yml.j2
+    dest: "{{ grafana.provisioning_dir }}/datasources/prometheus.yml"
+    owner: grafana
+    group: grafana
+    mode: '0640'
+  notify: Restart Grafana
+
+- name: Configure dashboard provisioning
+  ansible.builtin.template:
+    src: dashboards.yml.j2
+    dest: "{{ grafana.provisioning_dir }}/dashboards/default.yml"
+    owner: grafana
+    group: grafana
+    mode: '0640'
+  notify: Restart Grafana
+
+- name: Copy Node Exporter dashboard
+  ansible.builtin.copy:
+    src: dashboards/node-exporter.json
+    dest: "{{ grafana.data_dir }}/dashboards/node-exporter.json"
+    owner: grafana
+    group: grafana
+    mode: '0644'
+  notify: Restart Grafana
+
+- name: Copy System Overview dashboard
+  ansible.builtin.copy:
+    src: dashboards/system-overview.json
+    dest: "{{ grafana.data_dir }}/dashboards/system-overview.json"
+    owner: grafana
+    group: grafana
+    mode: '0644'
+  notify: Restart Grafana
+
+- name: Copy Apache Exporter dashboard
+  ansible.builtin.copy:
+    src: dashboards/apache-exporter.json
+    dest: "{{ grafana.data_dir }}/dashboards/apache-exporter.json"
+    owner: grafana
+    group: grafana
+    mode: '0644'
+  notify: Restart Grafana
+  when: lamp_integration.enabled | default(false)

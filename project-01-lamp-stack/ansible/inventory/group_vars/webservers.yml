@@ -1,0 +1,95 @@
+# =============================================================================
+# Web Servers Group Variables
+# =============================================================================
+# Variables specific to web servers (Apache + PHP)
+# =============================================================================
+
+# Apache configuration
+apache:
+  server_admin: admin@lab.local
+  document_root: /var/www/html
+  server_name: "{{ inventory_hostname }}.{{ domain_name }}"
+  
+  # Virtual hosts - 3 różne strony dla realistycznego scenariusza
+  vhosts:
+    # Strona firmowa - statyczna z elementami PHP
+    - name: company
+      server_name: company.lab.local
+      server_alias: www.company.lab.local
+      document_root: /var/www/company
+      description: "Company corporate website"
+      has_database: false
+      
+    # Blog - dynamiczna strona z bazą danych
+    - name: blog
+      server_name: blog.lab.local
+      server_alias: www.blog.lab.local
+      document_root: /var/www/blog
+      description: "Company blog"
+      has_database: true
+      db_name: blog_db
+      db_user: blog_user
+      
+    # Sklep - e-commerce z bazą danych
+    - name: shop
+      server_name: shop.lab.local
+      server_alias: www.shop.lab.local
+      document_root: /var/www/shop
+      description: "Online shop"
+      has_database: true
+      db_name: shop_db
+      db_user: shop_user
+      
+  # Modules to enable
+  modules:
+    - mod_ssl
+    - mod_rewrite
+    
+  # Firewall ports
+  firewall_ports:
+    - http
+    - https
+
+# PHP configuration
+php:
+  version: "8.1"
+  
+  # PHP modules to install
+  modules:
+    - php
+    - php-mysqlnd
+    - php-pdo
+    - php-gd
+    - php-mbstring
+    - php-xml
+    - php-json
+    - php-opcache
+    - php-curl
+    - php-zip
+    
+  # php.ini settings
+  ini_settings:
+    memory_limit: 256M
+    upload_max_filesize: 64M
+    post_max_size: 64M
+    max_execution_time: 300
+    max_input_time: 300
+    date.timezone: Europe/Warsaw
+    expose_php: "Off"
+    display_errors: "Off"
+    log_errors: "On"
+    error_log: /var/log/php/error.log
+
+# SELinux booleans for web server
+selinux_booleans:
+  - name: httpd_can_network_connect_db
+    state: true
+    persistent: true
+  - name: httpd_can_network_connect
+    state: true
+    persistent: true
+
+# Database connection settings (shared by all vhosts)
+db_connection:
+  host: 10.28.0.202
+  port: 3306

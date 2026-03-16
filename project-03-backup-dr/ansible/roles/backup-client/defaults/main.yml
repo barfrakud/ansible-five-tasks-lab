@@ -1,0 +1,19 @@
+---
+# =============================================================================
+# Domyślne wartości dla roli backup-client
+# =============================================================================
+
+backup_client:
+  remote_user: root
+  temp_dir: /tmp/backup
+  use_lvm_snapshots: false
+  lvm_snapshot_size: 1G
+
+backup_hooks:
+  pre_backup:
+    - /opt/backup/hooks/pre-backup.sh
+  post_backup:
+    - /opt/backup/hooks/post-backup.sh
+
+backup_allowed_sources:
+  - 10.28.0.204  # Backup server (node4)

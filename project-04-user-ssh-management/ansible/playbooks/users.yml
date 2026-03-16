@@ -1,0 +1,53 @@
+---
+# =============================================================================
+# Playbook: User Management Only
+# =============================================================================
+# Playbook do zarządzania tylko użytkownikami (bez SSH hardening)
+#
+# Użycie:
+#   ansible-playbook playbooks/users.yml
+#   ansible-playbook playbooks/users.yml --tags create
+#   ansible-playbook playbooks/users.yml --tags ssh-keys
+#   ansible-playbook playbooks/users.yml --limit webservers
+# =============================================================================
+
+- name: User Management
+  hosts: production
+  become: true
+  gather_facts: true
+  
+  vars_files:
+    - ../vars/users.yml
+    - ../vault/user-passwords.yml
+  
+  pre_tasks:
+    - name: Display target information
+      ansible.builtin.debug:
+        msg: "Managing users on {{ inventory_hostname }} ({{ ansible_host }})"
+      tags:
+        - always
+
+  roles:
+    - role: users
+      tags:
+        - users
+
+    - role: sudo
+      tags:
+        - sudo
+
+  post_tasks:
+    - name: List created users
+      ansible.builtin.shell: |
+        grep -E "^({{ users | map(attribute='username') | join('|') }}):" /etc/passwd || true
+      register: created_users
+      changed_when: false
+      tags:
+        - verify
+
+    - name: Display created users
+      ansible.builtin.debug:
+        msg: "{{ created_users.stdout_lines }}"
+      when: created_users.stdout_lines | length > 0
+      tags:
+        - verify
